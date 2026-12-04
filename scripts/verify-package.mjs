@@ -75,7 +75,8 @@ function stablePathSet(paths) {
 }
 
 assert(packageJson.name === 'dinghai-diff-viewer', 'package name must be dinghai-diff-viewer');
-assert(packageJson.version === '0.1.0', 'package version must be 0.1.0 for the first release');
+// 首个发布线允许 0.1.0 及其 beta 预发布号（如 0.1.0-beta.0）。
+assert(/^0\.1\.0(-beta\.\d+)?$/.test(packageJson.version), 'package version must be 0.1.0 or a 0.1.0-beta.N prerelease');
 assert(packageJson.description === 'Framework-neutral embeddable frontend diff viewer with a normalized core model.', 'description metadata is missing');
 assert(packageJson.author === 'lvdaxianer', 'author metadata is missing');
 assert(packageJson.license === 'MIT', 'license metadata must be MIT');

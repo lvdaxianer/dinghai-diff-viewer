@@ -10,4 +10,5 @@
 *.html text eol=lf
 *.md text eol=lf
 *.sh text eol=lf
+package-lock.json merge=union
 # <<< project-hygiene (managed) <<<

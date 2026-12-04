@@ -5,6 +5,7 @@ dist/
 .vite/
 .cache/
 .claude/worktrees/
+.source_branch
 .DS_Store
 Thumbs.db
 *.log

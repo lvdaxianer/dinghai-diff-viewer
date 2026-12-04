@@ -9,9 +9,9 @@
 
 ## 2. Focused Diff Viewer
 
-- [ ] 2.1 **Viewer interaction agent** — own `src/viewer/**`, component styles, and viewer tests only; implement the A+C file navigator plus focused unified diff, with no parser changes; verify selection, keyboard navigation, focus, empty, invalid, and long-content states.
+- [x] 2.1 **Viewer interaction agent** — own `src/viewer/**`, component styles, and viewer tests only; implement the A+C file navigator plus focused unified diff, with no parser changes; verify selection, keyboard navigation, focus, empty, invalid, and long-content states. First-version evidence: viewer focused 5/5, full 19/19, typecheck, build, noUnused, and OpenSpec strict pass.
 - [ ] 2.2 Add inherited/light/dark/system theme modes, semantic token overrides, container-aware responsive layout, horizontal code scrolling, and non-color change markers; verify narrow-container and accessibility interaction scenarios with tests and a production build.
-- [ ] 2.3 Expose the idempotent custom-element registration API, host properties, and DOM events; verify direct browser usage with the package example and event assertions.
+- [x] 2.3 Expose the idempotent custom-element registration API, host properties, and DOM events; verify direct browser usage with the package example and event assertions. First-version evidence: `defineDiffViewer()` is idempotent; `document`/`input`, `active-file-change`, and `diff-error` are covered by jsdom DOM tests. The package README example remains part of task 3.2.
 
 ## 3. Package, documentation, and release readiness
 

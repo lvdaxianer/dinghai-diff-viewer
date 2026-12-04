@@ -116,3 +116,6 @@ export interface DiffParseError {
   /** 发生错误的文件路径。 */
   readonly path?: string;
 }
+
+export { DiffInputError } from './errors';
+export { normalizeDiffInput } from './normalize';

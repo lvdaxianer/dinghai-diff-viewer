@@ -118,6 +118,17 @@
  *
  * @author lvdaxianer@yeah.net
  */
+
+/**
+ * 查看器视觉样式。
+ *
+ * 样式采用组件前缀，避免 light DOM 场景污染宿主页面。
+ * 文件列表、内容区、hunk、变更行和状态页都有稳定 class，
+ * 视觉刷新只调整 token 值和结构修饰，不改变渲染结构、
+ * 键盘交互和响应式边界。
+ *
+ * @author lvdaxianer@yeah.net
+ */
 export const VIEWER_STYLES = `
 /* inherited 不写死调色板；宿主 token 和继承色彩优先。 */
 dinghai-diff-viewer {
@@ -132,26 +143,29 @@ dinghai-diff-viewer {
 /* light token 集中描述默认文字前景。 */
 /* muted token 用于行号和状态弱化信息。 */
 /* border token 统一文件栏与代码栏的分隔线。 */
-/* focus token 统一键盘焦点的可见轮廓。 */
+/* focus token 统一键盘焦点轮廓，也承担选中强调色。 */
 /* surface token 只作用于组件内部表面。 */
-/* subtle surface token 区分文件导航与代码区。 */
+/* subtle surface token 区分文件导航、行号槽与代码区。 */
 /* selected token 同时服务选中文件和 hunk 标题。 */
-/* added token 是新增行的辅助背景。 */
-/* deleted token 是删除行的辅助背景。 */
-/* marker token 让文本符号拥有独立可覆盖颜色。 */
+/* added/deleted token 是变更行的辅助背景。 */
+/* marker token 让 +、-、A、D、M、R 文本符号拥有独立可覆盖颜色。 */
 /* 显式模式提供低优先级默认值，宿主自定义 token 可以覆盖它们。 */
 :where(dinghai-diff-viewer[data-theme='light']) {
-  --dinghai-diff-viewer-text: #172033;
-  --dinghai-diff-viewer-text-muted: #667085;
-  --dinghai-diff-viewer-border: #d7dce3;
-  --dinghai-diff-viewer-focus: #2563eb;
+  --dinghai-diff-viewer-text: #1f2328;
+  --dinghai-diff-viewer-text-muted: #59636e;
+  --dinghai-diff-viewer-border: #d1d9e0;
+  --dinghai-diff-viewer-focus: #0969da;
   --dinghai-diff-viewer-surface: #ffffff;
-  --dinghai-diff-viewer-surface-subtle: #f8fafc;
-  --dinghai-diff-viewer-selected: #eef4ff;
-  --dinghai-diff-viewer-added: #e8f7ed;
-  --dinghai-diff-viewer-deleted: #fff0f0;
-  --dinghai-diff-viewer-added-marker: #087f3e;
-  --dinghai-diff-viewer-deleted-marker: #b42318;
+  --dinghai-diff-viewer-surface-subtle: #f6f8fa;
+  --dinghai-diff-viewer-selected: #ddf4ff;
+  --dinghai-diff-viewer-added: #dafbe1;
+  --dinghai-diff-viewer-deleted: #ffebe9;
+  --dinghai-diff-viewer-added-marker: #1a7f37;
+  --dinghai-diff-viewer-deleted-marker: #cf222e;
+  --dinghai-diff-viewer-modified-marker: #9a6700;
+  --dinghai-diff-viewer-renamed-marker: #8250df;
+  --dinghai-diff-viewer-match: #fff8c5;
+  --dinghai-diff-viewer-match-current: #ffd33d;
 }
 
 /* dark 模式保持相同 token 语义，调用方不必改 CSS 选择器。 */
@@ -160,17 +174,59 @@ dinghai-diff-viewer {
 /* 暗色新增和删除使用不同语义色，但仍保留 marker。 */
 /* 暗色模式仍只提供语义 token，不修改宿主页面背景。 */
 :where(dinghai-diff-viewer[data-theme='dark']) {
-  --dinghai-diff-viewer-text: #e6edf7;
-  --dinghai-diff-viewer-text-muted: #aab7c8;
-  --dinghai-diff-viewer-border: #3b4658;
-  --dinghai-diff-viewer-focus: #79b8ff;
-  --dinghai-diff-viewer-surface: #111827;
-  --dinghai-diff-viewer-surface-subtle: #182235;
-  --dinghai-diff-viewer-selected: #243b5a;
-  --dinghai-diff-viewer-added: #143b2a;
-  --dinghai-diff-viewer-deleted: #4a2226;
-  --dinghai-diff-viewer-added-marker: #7ee2a8;
-  --dinghai-diff-viewer-deleted-marker: #ff9b9b;
+  --dinghai-diff-viewer-text: #e6edf3;
+  --dinghai-diff-viewer-text-muted: #9198a1;
+  --dinghai-diff-viewer-border: #3d444d;
+  --dinghai-diff-viewer-focus: #4493f8;
+  --dinghai-diff-viewer-surface: #0d1117;
+  --dinghai-diff-viewer-surface-subtle: #151b23;
+  --dinghai-diff-viewer-selected: #1c2c44;
+  --dinghai-diff-viewer-added: #12261e;
+  --dinghai-diff-viewer-deleted: #25171c;
+  --dinghai-diff-viewer-added-marker: #3fb950;
+  --dinghai-diff-viewer-deleted-marker: #f85149;
+  --dinghai-diff-viewer-modified-marker: #d29922;
+  --dinghai-diff-viewer-renamed-marker: #a371f7;
+  --dinghai-diff-viewer-match: #5c4400;
+  --dinghai-diff-viewer-match-current: #9e6a03;
+}
+
+/* mixed 模式：卡片和代码区使用深色调色板。 */
+/* 文件导航在下方单独回落到浅色调色板，形成明暗拼接。 */
+:where(dinghai-diff-viewer[data-theme='mixed']) {
+  --dinghai-diff-viewer-text: #e6edf3;
+  --dinghai-diff-viewer-text-muted: #9198a1;
+  --dinghai-diff-viewer-border: #3d444d;
+  --dinghai-diff-viewer-focus: #4493f8;
+  --dinghai-diff-viewer-surface: #0d1117;
+  --dinghai-diff-viewer-surface-subtle: #151b23;
+  --dinghai-diff-viewer-selected: #1c2c44;
+  --dinghai-diff-viewer-added: #12261e;
+  --dinghai-diff-viewer-deleted: #25171c;
+  --dinghai-diff-viewer-added-marker: #3fb950;
+  --dinghai-diff-viewer-deleted-marker: #f85149;
+  --dinghai-diff-viewer-modified-marker: #d29922;
+  --dinghai-diff-viewer-renamed-marker: #a371f7;
+  --dinghai-diff-viewer-match: #5c4400;
+  --dinghai-diff-viewer-match-current: #9e6a03;
+}
+
+/* mixed 的导航区域覆写同名 token，子树自动继承浅色值。 */
+/* token 级覆写不改 DOM 和交互，徽章和选中态沿用同一套规则。 */
+:where(dinghai-diff-viewer[data-theme='mixed']) .dinghai-diff-viewer__navigation-shell {
+  --dinghai-diff-viewer-text: #1f2328;
+  --dinghai-diff-viewer-text-muted: #59636e;
+  --dinghai-diff-viewer-border: #d1d9e0;
+  --dinghai-diff-viewer-focus: #0969da;
+  --dinghai-diff-viewer-surface: #ffffff;
+  --dinghai-diff-viewer-surface-subtle: #f6f8fa;
+  --dinghai-diff-viewer-selected: #ddf4ff;
+  --dinghai-diff-viewer-added-marker: #1a7f37;
+  --dinghai-diff-viewer-deleted-marker: #cf222e;
+  --dinghai-diff-viewer-modified-marker: #9a6700;
+  --dinghai-diff-viewer-renamed-marker: #8250df;
+  --dinghai-diff-viewer-match: #fff8c5;
+  --dinghai-diff-viewer-match-current: #ffd33d;
 }
 
 /* system 模式的浅色值是媒体查询未命中时的稳定回退。 */
@@ -180,17 +236,21 @@ dinghai-diff-viewer {
 /* system 的深色表面只在媒体查询命中时覆盖浅色回退。 */
 /* system 默认跟随 prefers-color-scheme，避免 JS 监听造成额外重绘。 */
 :where(dinghai-diff-viewer[data-theme='system']) {
-  --dinghai-diff-viewer-text: #172033;
-  --dinghai-diff-viewer-text-muted: #667085;
-  --dinghai-diff-viewer-border: #d7dce3;
-  --dinghai-diff-viewer-focus: #2563eb;
+  --dinghai-diff-viewer-text: #1f2328;
+  --dinghai-diff-viewer-text-muted: #59636e;
+  --dinghai-diff-viewer-border: #d1d9e0;
+  --dinghai-diff-viewer-focus: #0969da;
   --dinghai-diff-viewer-surface: #ffffff;
-  --dinghai-diff-viewer-surface-subtle: #f8fafc;
-  --dinghai-diff-viewer-selected: #eef4ff;
-  --dinghai-diff-viewer-added: #e8f7ed;
-  --dinghai-diff-viewer-deleted: #fff0f0;
-  --dinghai-diff-viewer-added-marker: #087f3e;
-  --dinghai-diff-viewer-deleted-marker: #b42318;
+  --dinghai-diff-viewer-surface-subtle: #f6f8fa;
+  --dinghai-diff-viewer-selected: #ddf4ff;
+  --dinghai-diff-viewer-added: #dafbe1;
+  --dinghai-diff-viewer-deleted: #ffebe9;
+  --dinghai-diff-viewer-added-marker: #1a7f37;
+  --dinghai-diff-viewer-deleted-marker: #cf222e;
+  --dinghai-diff-viewer-modified-marker: #9a6700;
+  --dinghai-diff-viewer-renamed-marker: #8250df;
+  --dinghai-diff-viewer-match: #fff8c5;
+  --dinghai-diff-viewer-match-current: #ffd33d;
 }
 
 /* 媒体查询只改变 token，不改变 DOM、焦点或当前文件。 */
@@ -198,17 +258,21 @@ dinghai-diff-viewer {
 /* system 暗色 marker 仍然可由宿主覆盖。 */
 @media (prefers-color-scheme: dark) {
   :where(dinghai-diff-viewer[data-theme='system']) {
-    --dinghai-diff-viewer-text: #e6edf7;
-    --dinghai-diff-viewer-text-muted: #aab7c8;
-    --dinghai-diff-viewer-border: #3b4658;
-    --dinghai-diff-viewer-focus: #79b8ff;
-    --dinghai-diff-viewer-surface: #111827;
-    --dinghai-diff-viewer-surface-subtle: #182235;
-    --dinghai-diff-viewer-selected: #243b5a;
-    --dinghai-diff-viewer-added: #143b2a;
-    --dinghai-diff-viewer-deleted: #4a2226;
-    --dinghai-diff-viewer-added-marker: #7ee2a8;
-    --dinghai-diff-viewer-deleted-marker: #ff9b9b;
+    --dinghai-diff-viewer-text: #e6edf3;
+    --dinghai-diff-viewer-text-muted: #9198a1;
+    --dinghai-diff-viewer-border: #3d444d;
+    --dinghai-diff-viewer-focus: #4493f8;
+    --dinghai-diff-viewer-surface: #0d1117;
+    --dinghai-diff-viewer-surface-subtle: #151b23;
+    --dinghai-diff-viewer-selected: #1c2c44;
+    --dinghai-diff-viewer-added: #12261e;
+    --dinghai-diff-viewer-deleted: #25171c;
+    --dinghai-diff-viewer-added-marker: #3fb950;
+    --dinghai-diff-viewer-deleted-marker: #f85149;
+    --dinghai-diff-viewer-modified-marker: #d29922;
+    --dinghai-diff-viewer-renamed-marker: #a371f7;
+    --dinghai-diff-viewer-match: #5c4400;
+    --dinghai-diff-viewer-match-current: #9e6a03;
   }
 }
 
@@ -218,9 +282,11 @@ dinghai-diff-viewer {
 /* 宽布局的导航宽度使用 minmax，避免路径列无限扩张。 */
 /* 宽布局的内容列使用 1fr，保证差异区获得剩余空间。 */
 /* A+C 宽容器保持文件导航与单文件 diff 并列。 */
+/* block-size 100% 让组件填满宿主给定的高度，未给定则随内容收缩。 */
 dinghai-diff-viewer > .dinghai-diff-viewer {
   display: grid;
-  grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr);
+  grid-template-columns: minmax(13rem, 20rem) minmax(0, 1fr);
+  block-size: 100%;
   min-block-size: 12rem;
   overflow: hidden;
   border: 1px solid var(--dinghai-diff-viewer-border);
@@ -229,9 +295,15 @@ dinghai-diff-viewer > .dinghai-diff-viewer {
   background: var(--dinghai-diff-viewer-surface, transparent);
 }
 
-/* 宽容器中 shell 只是第一列的布局承载，不改变 A+C 两列结构。 */
+/* shell 是纵列 flex：toggle 在上、导航填满剩余高度。 */
+/* 导航背景贯穿卡片全高，两栏在视觉上是一个整体。 */
+/* color 挂在 shell 上，mixed 模式的浅色文字才能覆盖根节点继承。 */
 dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__navigation-shell {
+  display: flex;
+  flex-direction: column;
   min-inline-size: 0;
+  min-block-size: 0;
+  color: var(--dinghai-diff-viewer-text, inherit);
 }
 
 /* 宽容器保留完整文件导航，toggle 只服务窄容器。 */
@@ -242,12 +314,45 @@ dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__navigation-togg
 /* 导航列的 min-inline-size 是窄容器收缩的前提。 */
 /* padding 保证触摸目标不会贴住组件边缘。 */
 /* end border 在宽布局中明确导航和内容的分界。 */
-/* 左侧导航在窄容器中可独立滚动，不会挤压代码面板。 */
+/* flex:1 让导航填满 shell 全高，文件过多时独立滚动。 */
 dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__navigator {
+  flex: 1 1 auto;
   min-inline-size: 0;
-  padding: 0.75rem;
+  min-block-size: 0;
+  padding: 0.5rem;
+  overflow: auto;
   border-inline-end: 1px solid var(--dinghai-diff-viewer-border);
   background: var(--dinghai-diff-viewer-surface-subtle, transparent);
+}
+
+/* 过滤框固定在文件列表上方，样式保持轻量不抢视觉。 */
+/* 无匹配提示使用真实文本节点，辅助技术可以读取。 */
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__filter {
+  inline-size: 100%;
+  margin-block-end: 0.5rem;
+  padding: 0.3125rem 0.5rem;
+  border: 1px solid var(--dinghai-diff-viewer-border);
+  border-radius: 0.375rem;
+  color: inherit;
+  font-size: 0.75rem;
+  background: var(--dinghai-diff-viewer-surface, transparent);
+}
+
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__filter:focus-visible {
+  outline: 2px solid var(--dinghai-diff-viewer-focus);
+  outline-offset: 1px;
+}
+
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__filter-empty {
+  display: block;
+  padding: 0.75rem 0.5rem;
+  color: var(--dinghai-diff-viewer-text-muted, currentColor);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__filter-empty[hidden] {
+  display: none;
 }
 
 /* listbox 采用 grid，文件数量增长时仍保持均匀间距。 */
@@ -258,33 +363,48 @@ dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__navigator {
 /* 文件列表项使用 button 语义，不依赖颜色表达状态。 */
 dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__file-list {
   display: grid;
-  gap: 0.25rem;
+  gap: 0.125rem;
 }
 
-/* hover 反馈与 active 反馈共用 token，减少视觉状态分叉。 */
+/* hover 使用与导航底色相反的表面，active 使用 selected token。 */
+/* active 额外提供 inline-start 强调条，扫描长列表时更易定位。 */
 /* focus-visible 只在键盘导航时显示强焦点。 */
 /* status 字母提供 added/deleted/modified/renamed 的文字线索。 */
-/* 当前项和 hover 项共享边框反馈，避免焦点只靠颜色。 */
+/* 当前项和 hover 项都有边框反馈，避免焦点只靠颜色。 */
 dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__file {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
   gap: 0.5rem;
   inline-size: 100%;
-  min-block-size: 2.25rem;
-  padding: 0.5rem 0.625rem;
+  min-block-size: 2rem;
+  padding: 0.375rem 0.5rem;
   border: 1px solid transparent;
   border-radius: 0.375rem;
   color: inherit;
+  font-size: 0.8125rem;
   text-align: start;
   background: transparent;
   cursor: pointer;
 }
 
-/* 键盘用户需要稳定的高对比可见焦点。 */
-dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__file:hover,
-dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__file--active {
+/* 被过滤隐藏的文件不占据布局空间。 */
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__file[hidden] {
+  display: none;
+}
+
+/* hover 反馈独立于 active，避免选中项被 hover 覆盖。 */
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__file:hover {
+  border-color: var(--dinghai-diff-viewer-border);
+  background: var(--dinghai-diff-viewer-surface, transparent);
+}
+
+/* active 的强调条使用物理 inset，RTL 场景退化为普通选中背景。 */
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__file--active,
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__file--active:hover {
   border-color: var(--dinghai-diff-viewer-border);
   background: var(--dinghai-diff-viewer-selected, var(--dinghai-diff-viewer-surface, transparent));
+  box-shadow: inset 0.1875rem 0 0 0 var(--dinghai-diff-viewer-focus, transparent);
 }
 
 dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__file:focus-visible {
@@ -293,10 +413,94 @@ dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__file:focus-visi
 }
 
 /* 状态字母 A/D/M/R 与颜色同时存在，满足非颜色识别。 */
+/* 圆形徽章让状态列在文件列表中形成稳定扫描轴。 */
 dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__status {
-  min-inline-size: 1.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.375rem;
+  block-size: 1.375rem;
+  border: 1px solid var(--dinghai-diff-viewer-border);
+  border-radius: 9999px;
   color: var(--dinghai-diff-viewer-text-muted, currentColor);
-  font: 700 0.75rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: var(--dinghai-diff-viewer-surface, transparent);
+  font: 600 0.6875rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* 每种状态使用独立语义色，字母本身仍是主要线索。 */
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__status--added {
+  color: var(--dinghai-diff-viewer-added-marker, currentColor);
+}
+
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__status--deleted {
+  color: var(--dinghai-diff-viewer-deleted-marker, currentColor);
+}
+
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__status--modified {
+  color: var(--dinghai-diff-viewer-modified-marker, currentColor);
+}
+
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__status--renamed {
+  color: var(--dinghai-diff-viewer-renamed-marker, currentColor);
+}
+
+/* color-mix 可用时徽章获得同色系浅色底，不支持时退化为描边徽章。 */
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__status--added {
+    border-color: color-mix(in srgb, var(--dinghai-diff-viewer-added-marker) 35%, transparent);
+    background: color-mix(in srgb, var(--dinghai-diff-viewer-added-marker) 10%, transparent);
+  }
+
+  dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__status--deleted {
+    border-color: color-mix(in srgb, var(--dinghai-diff-viewer-deleted-marker) 35%, transparent);
+    background: color-mix(in srgb, var(--dinghai-diff-viewer-deleted-marker) 10%, transparent);
+  }
+
+  dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__status--modified {
+    border-color: color-mix(in srgb, var(--dinghai-diff-viewer-modified-marker) 35%, transparent);
+    background: color-mix(in srgb, var(--dinghai-diff-viewer-modified-marker) 10%, transparent);
+  }
+
+  dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__status--renamed {
+    border-color: color-mix(in srgb, var(--dinghai-diff-viewer-renamed-marker) 35%, transparent);
+    background: color-mix(in srgb, var(--dinghai-diff-viewer-renamed-marker) 10%, transparent);
+  }
+}
+
+/* :has 可用时文件名与状态徽章同色，长列表按颜色即可分区。 */
+/* 不支持 :has 的宿主保持普通文本色，状态字母仍然可读。 */
+@supports selector(:has(*)) {
+  dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__file:has(> .dinghai-diff-viewer__status--added) .dinghai-diff-viewer__file-name {
+    color: var(--dinghai-diff-viewer-added-marker, inherit);
+  }
+
+  dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__file:has(> .dinghai-diff-viewer__status--deleted) .dinghai-diff-viewer__file-name {
+    color: var(--dinghai-diff-viewer-deleted-marker, inherit);
+  }
+
+  dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__file:has(> .dinghai-diff-viewer__status--modified) .dinghai-diff-viewer__file-name {
+    color: var(--dinghai-diff-viewer-modified-marker, inherit);
+  }
+
+  dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__file:has(> .dinghai-diff-viewer__status--renamed) .dinghai-diff-viewer__file-name {
+    color: var(--dinghai-diff-viewer-renamed-marker, inherit);
+  }
+}
+
+/* 增删统计使用等宽小字，+ 与 − 文本本身就是语义线索。 */
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__stats {
+  display: inline-flex;
+  gap: 0.375rem;
+  font: 600 0.6875rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: nowrap;
+}
+
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__stats-added {
+  color: var(--dinghai-diff-viewer-added-marker, currentColor);
+}
+
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__stats-deleted {
+  color: var(--dinghai-diff-viewer-deleted-marker, currentColor);
 }
 
 /* 路径允许断词，但代码行仍由滚动容器保持原始宽度。 */
@@ -310,16 +514,94 @@ dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__code {
 }
 
 /* 右侧内容设置最小尺寸，保留长行横向滚动空间。 */
+/* 纵列 flex 让标题固定、代码区在受限高度内滚动。 */
 dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__content {
+  display: flex;
+  flex-direction: column;
   min-inline-size: 0;
   min-block-size: 0;
 }
 
 /* 当前文件路径作为单文件聚焦标题展示。 */
+/* flex none 保证标题在受限高度下不被压缩。 */
+/* 头部是 flex 工具栏：路径与统计在前，搜索和布局切换靠后。 */
+/* 窄容器允许工具栏换行，控件不会被挤出卡片。 */
 dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__header {
-  padding: 0.875rem 1rem;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.5rem 1rem;
   border-block-end: 1px solid var(--dinghai-diff-viewer-border);
-  font: 600 0.9375rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: var(--dinghai-diff-viewer-surface, transparent);
+  font: 600 0.8125rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* 路径占据剩余空间，把工具栏推到行尾。 */
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__path {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+/* 工具栏控件使用统一的小号尺寸，避免头部过高。 */
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__toolbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__search {
+  inline-size: 10rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--dinghai-diff-viewer-border);
+  border-radius: 0.375rem;
+  color: inherit;
+  font: 400 0.75rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: var(--dinghai-diff-viewer-surface-subtle, transparent);
+}
+
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__search:focus-visible {
+  outline: 2px solid var(--dinghai-diff-viewer-focus);
+  outline-offset: 1px;
+}
+
+/* 命中计数器使用固定宽度，数字变化不会推动相邻控件。 */
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__search-count {
+  min-inline-size: 2.75rem;
+  color: var(--dinghai-diff-viewer-text-muted, currentColor);
+  font: 400 0.75rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  text-align: center;
+}
+
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__search-button,
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__view-toggle {
+  min-block-size: 1.625rem;
+  padding: 0.125rem 0.4375rem;
+  border: 1px solid var(--dinghai-diff-viewer-border);
+  border-radius: 0.375rem;
+  color: inherit;
+  font: 600 0.75rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: var(--dinghai-diff-viewer-surface, transparent);
+  cursor: pointer;
+}
+
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__search-button:hover,
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__view-toggle:hover {
+  background: var(--dinghai-diff-viewer-surface-subtle, transparent);
+}
+
+/* 布局切换按下态使用 selected 表面，状态不依赖颜色单独表达。 */
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__view-toggle[aria-pressed='true'] {
+  border-color: var(--dinghai-diff-viewer-focus);
+  background: var(--dinghai-diff-viewer-selected, transparent);
+}
+
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__search-button:focus-visible,
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__view-toggle:focus-visible {
+  outline: 2px solid var(--dinghai-diff-viewer-focus);
+  outline-offset: 1px;
 }
 
 /* code-scroll 同时承载横向和纵向滚动。 */
@@ -329,7 +611,9 @@ dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__header {
 /* overscroll-behavior 让嵌入式查看器不抢宿主滚动。 */
 /* 只在代码区域滚动，导航栏与标题保持稳定。 */
 dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__code-scroll {
+  flex: 1 1 auto;
   min-inline-size: 0;
+  min-block-size: 0;
   max-inline-size: 100%;
   overflow: auto;
 }
@@ -340,25 +624,31 @@ dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__code-scroll {
 /* 代码使用等宽字体并保留原始空白。 */
 dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__code {
   min-inline-size: max-content;
-  padding-block: 0.5rem;
-  font: 0.8125rem/1.7 ui-monospace, SFMono-Regular, Menlo, monospace;
+  padding-block: 0.25rem;
+  font: 0.8125rem/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+  tab-size: 4;
 }
 
 /* 行号不应被复制到代码文本中，故保持不可选。 */
 /* marker 不因颜色失效，+ 和 - 始终写入 DOM 文本。 */
 /* 空态和错误态使用真实文本节点，辅助技术可以读取。 */
-/* hunk 元信息独立成行，便于后续定位和无障碍增强。 */
+/* hunk 元信息独立成行，sticky 让长 hunk 滚动时范围始终可见。 */
 dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__hunk {
-  padding: 0.375rem 1rem;
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  padding: 0.25rem 1rem;
+  border-block-end: 1px solid var(--dinghai-diff-viewer-border);
   color: var(--dinghai-diff-viewer-focus, currentColor);
   background: var(--dinghai-diff-viewer-selected, transparent);
+  font-size: 0.75rem;
   white-space: pre;
 }
 
 /* 行号、marker、代码文本各自占据可预测列。 */
 dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__line {
   display: grid;
-  grid-template-columns: 4rem 4rem 1.5rem max-content;
+  grid-template-columns: 3.25rem 3.25rem 1.5rem max-content;
   min-inline-size: max-content;
   padding-inline-end: 1rem;
   white-space: pre;
@@ -374,17 +664,41 @@ dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__line--deleted {
   background: var(--dinghai-diff-viewer-deleted);
 }
 
-/* 行号弱化展示，代码文本仍保持主要阅读权重。 */
+/* 行号弱化展示并带独立槽底色，形成稳定的 gutter 扫描列。 */
+/* 代码文本仍保持主要阅读权重。 */
 dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__line-number {
   padding-inline: 0.5rem;
   color: var(--dinghai-diff-viewer-text-muted, currentColor);
   text-align: end;
   user-select: none;
+  background: var(--dinghai-diff-viewer-surface-subtle, transparent);
+}
+
+/* 变更行的行号槽回落到行背景，color-mix 可用时再加深一档。 */
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__line--added > .dinghai-diff-viewer__line-number {
+  background: var(--dinghai-diff-viewer-added);
+}
+
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__line--deleted > .dinghai-diff-viewer__line-number {
+  background: var(--dinghai-diff-viewer-deleted);
+}
+
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__line--added > .dinghai-diff-viewer__line-number {
+    background: color-mix(in srgb, var(--dinghai-diff-viewer-added-marker) 15%, var(--dinghai-diff-viewer-added));
+  }
+
+  dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__line--deleted > .dinghai-diff-viewer__line-number {
+    background: color-mix(in srgb, var(--dinghai-diff-viewer-deleted-marker) 15%, var(--dinghai-diff-viewer-deleted));
+  }
 }
 
 /* +、-、空格 marker 是变更类型的稳定文本标识。 */
+/* marker 列的 inline-start 分隔线把行号槽和代码区划开。 */
 dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__marker {
+  border-inline-start: 1px solid var(--dinghai-diff-viewer-border);
   font-weight: 700;
+  text-align: center;
   user-select: none;
 }
 
@@ -396,6 +710,102 @@ dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__line--added .di
 /* 删除 marker 使用独立语义色，后续可由主题 token 覆盖。 */
 dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__line--deleted .dinghai-diff-viewer__marker {
   color: var(--dinghai-diff-viewer-deleted-marker, currentColor);
+}
+
+/* 搜索命中使用 mark 语义元素，颜色由 match token 提供。 */
+/* 当前命中使用更强的表面并保留轮廓，不依赖颜色单独表达。 */
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__match {
+  padding: 0;
+  border-radius: 0.125rem;
+  color: inherit;
+  background: var(--dinghai-diff-viewer-match, #fff8c5);
+}
+
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__match--current {
+  background: var(--dinghai-diff-viewer-match-current, #ffd33d);
+  outline: 1px solid var(--dinghai-diff-viewer-deleted-marker, currentColor);
+}
+
+/* 词级变化在行背景之上再加深一档，标点级变化也能被看见。 */
+/* color-mix 不可用时退化为下划线，变化位置仍然可见。 */
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__word--added {
+  border-radius: 0.125rem;
+  box-shadow: inset 0 -0.125rem 0 0 var(--dinghai-diff-viewer-added-marker, transparent);
+}
+
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__word--deleted {
+  border-radius: 0.125rem;
+  box-shadow: inset 0 -0.125rem 0 0 var(--dinghai-diff-viewer-deleted-marker, transparent);
+}
+
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__word--added {
+    background: color-mix(in srgb, var(--dinghai-diff-viewer-added-marker) 25%, transparent);
+    box-shadow: none;
+  }
+
+  dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__word--deleted {
+    background: color-mix(in srgb, var(--dinghai-diff-viewer-deleted-marker) 25%, transparent);
+    box-shadow: none;
+  }
+}
+
+/* 折叠占位是整宽按钮，点击展开被隐藏的上下文。 */
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__expander {
+  display: block;
+  inline-size: 100%;
+  padding: 0.25rem 1rem;
+  border: 0;
+  color: var(--dinghai-diff-viewer-focus, currentColor);
+  font: 400 0.75rem/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+  text-align: start;
+  background: var(--dinghai-diff-viewer-surface-subtle, transparent);
+  cursor: pointer;
+}
+
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__expander:hover {
+  background: var(--dinghai-diff-viewer-selected, transparent);
+}
+
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__expander:focus-visible {
+  outline: 2px solid var(--dinghai-diff-viewer-focus);
+  outline-offset: -2px;
+}
+
+/* split 布局的代码区不追求 max-content，长行在两栏内折行。 */
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__code--split {
+  min-inline-size: 0;
+}
+
+/* 每行对照是独立 grid，行号列固定、代码列均分剩余宽度。 */
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__split-line {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr) 3.25rem minmax(0, 1fr);
+}
+
+/* split 单元格保留缩进但允许折行，避免横向滚动。 */
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__code-text {
+  white-space: pre;
+}
+
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__code--split .dinghai-diff-viewer__code-text {
+  display: block;
+  padding-inline: 0.5rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__code--split .dinghai-diff-viewer__code-text--added {
+  background: var(--dinghai-diff-viewer-added);
+}
+
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__code--split .dinghai-diff-viewer__code-text--deleted {
+  background: var(--dinghai-diff-viewer-deleted);
+}
+
+/* 配对空位使用弱化表面，提示该侧没有对应行。 */
+dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__code--split .dinghai-diff-viewer__code-text--empty {
+  background: var(--dinghai-diff-viewer-surface-subtle, transparent);
 }
 
 /* 错误背景采用 deleted 语义 token，宿主可统一替换。 */
@@ -411,6 +821,7 @@ dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__error {
   gap: 0.5rem;
   padding: 1.5rem;
   color: var(--dinghai-diff-viewer-text-muted, currentColor);
+  font-size: 0.875rem;
   text-align: center;
 }
 
@@ -454,8 +865,10 @@ dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__error {
       border: 0;
       border-block-end: 1px solid var(--dinghai-diff-viewer-border);
       color: inherit;
+      font: 600 0.8125rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
       text-align: start;
       background: var(--dinghai-diff-viewer-surface-subtle, transparent);
+      cursor: pointer;
     }
 
     dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__navigator {
@@ -480,8 +893,10 @@ dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__error {
     border: 0;
     border-block-end: 1px solid var(--dinghai-diff-viewer-border);
     color: inherit;
+    font: 600 0.8125rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
     text-align: start;
     background: var(--dinghai-diff-viewer-surface-subtle, transparent);
+    cursor: pointer;
   }
 
   dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__navigator {
@@ -530,6 +945,22 @@ dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__code-scroll {
   dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__file:focus-visible {
     border-color: Highlight;
     outline-color: Highlight;
+  }
+
+  dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__status {
+    border-color: CanvasText;
+    color: CanvasText;
+    background: Canvas;
+  }
+
+  dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__line-number {
+    background: Canvas;
+  }
+
+  dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__hunk {
+    color: CanvasText;
+    background: Canvas;
+    border-block-end-color: CanvasText;
   }
 
   dinghai-diff-viewer > .dinghai-diff-viewer .dinghai-diff-viewer__marker {

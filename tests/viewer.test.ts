@@ -393,7 +393,7 @@ describe('DiffViewerElement', () => {
   });
 
   /* 主题模式必须通过 host API 与 data 属性同步，且默认不强行覆盖宿主主题。 */
-  it('支持 inherited、light、dark 和 system 主题模式', () => {
+  it('支持 inherited、light、dark、system 和 mixed 主题模式', () => {
     const viewer = mountViewer();
 
     expect(viewer.theme).toBe('inherited');
@@ -411,6 +411,10 @@ describe('DiffViewerElement', () => {
     viewer.theme = 'system';
     expect(viewer.getAttribute('theme')).toBe('system');
     expect(viewer.dataset.theme).toBe('system');
+
+    viewer.theme = 'mixed';
+    expect(viewer.getAttribute('theme')).toBe('mixed');
+    expect(viewer.dataset.theme).toBe('mixed');
 
     viewer.theme = 'inherited';
     expect(viewer.dataset.theme).toBe('inherited');
@@ -507,4 +511,160 @@ describe('DiffViewerElement', () => {
     expect(toggle?.getAttribute('aria-expanded')).toBe('true');
   });
 
+});
+
+/**
+ * 创建带长上下文段的文档，用于折叠行为测试。
+ *
+ * @returns 含两段 10 行连续上下文的规范差异文档。
+ * @author lvdaxianer@yeah.net
+ */
+function createCollapsibleDocument(): DiffDocument {
+  const lines = [];
+  for (let index = 1; index <= 10; index += 1) {
+    lines.push({ type: 'context' as const, content: `const line${index} = ${index};`, oldLineNumber: index, newLineNumber: index });
+  }
+  lines.push({ type: 'deleted' as const, content: 'const target = "old";', oldLineNumber: 11 });
+  lines.push({ type: 'added' as const, content: 'const target = "new";', newLineNumber: 11 });
+  for (let index = 12; index <= 21; index += 1) {
+    lines.push({ type: 'context' as const, content: `const line${index} = ${index};`, oldLineNumber: index, newLineNumber: index });
+  }
+  return {
+    files: [
+      {
+        path: 'src/long.ts',
+        status: 'modified',
+        hunks: [{ oldStart: 1, oldCount: 21, newStart: 1, newCount: 21, lines }],
+      },
+    ],
+  };
+}
+
+/**
+ * 向组件内部输入框写入值并触发 input 事件。
+ *
+ * @param viewer 目标查看器。
+ * @param selector 输入框选择器。
+ * @param value 新的输入值。
+ * @author lvdaxianer@yeah.net
+ */
+function typeInto(viewer: DiffViewerElement, selector: string, value: string): void {
+  const input = viewer.querySelector<HTMLInputElement>(selector);
+  if (!input) throw new Error(`input not found: ${selector}`);
+  input.value = value;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+describe('DiffViewerElement 前端增强功能', () => {
+  /* 过滤框按路径隐藏不匹配的文件，并给出无匹配提示。 */
+  it('支持按路径过滤文件列表', () => {
+    const viewer = mountViewer();
+    viewer.document = createDocument();
+
+    typeInto(viewer, '.dinghai-diff-viewer__filter', 'second');
+
+    const buttons = Array.from(viewer.querySelectorAll<HTMLButtonElement>('[data-file-index]'));
+    expect(buttons.map((button) => button.hidden)).toEqual([true, false]);
+    const empty = viewer.querySelector<HTMLElement>('.dinghai-diff-viewer__filter-empty');
+    expect(empty?.hidden).toBe(true);
+
+    typeInto(viewer, '.dinghai-diff-viewer__filter', 'zzz');
+    expect(empty?.hidden).toBe(false);
+  });
+
+  /* 导航和头部都展示 +added −deleted 统计。 */
+  it('渲染每个文件和内容头部的增删统计', () => {
+    const viewer = mountViewer();
+    viewer.document = createDocument();
+
+    const fileButton = viewer.querySelector('[data-file-index="0"]');
+    expect(fileButton?.querySelector('.dinghai-diff-viewer__stats-added')?.textContent).toBe('+1');
+    expect(fileButton?.querySelector('.dinghai-diff-viewer__stats-deleted')?.textContent).toBe('−1');
+    const header = viewer.querySelector('.dinghai-diff-viewer__header');
+    expect(header?.querySelector('.dinghai-diff-viewer__stats-added')?.textContent).toBe('+1');
+  });
+
+  /* 搜索高亮所有命中，Enter 与按钮在命中间循环移动。 */
+  it('支持 diff 内容搜索与命中跳转', () => {
+    const viewer = mountViewer();
+    viewer.document = createDocument();
+
+    typeInto(viewer, '.dinghai-diff-viewer__search', 'value');
+
+    const matches = viewer.querySelectorAll('.dinghai-diff-viewer__match');
+    expect(matches.length).toBe(2);
+    expect(viewer.querySelector('.dinghai-diff-viewer__search-count')?.textContent).toBe('1/2');
+    expect(matches[0].classList.contains('dinghai-diff-viewer__match--current')).toBe(true);
+
+    viewer.querySelector<HTMLButtonElement>('[data-search-next]')?.click();
+    expect(viewer.querySelector('.dinghai-diff-viewer__search-count')?.textContent).toBe('2/2');
+    expect(matches[1].classList.contains('dinghai-diff-viewer__match--current')).toBe(true);
+
+    const search = viewer.querySelector<HTMLInputElement>('.dinghai-diff-viewer__search');
+    search?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(viewer.querySelector('.dinghai-diff-viewer__search-count')?.textContent).toBe('1/2');
+  });
+
+  /* 长上下文段默认折叠，点击占位按钮后完整展开。 */
+  it('折叠长上下文段并支持展开', () => {
+    const viewer = mountViewer();
+    viewer.document = createCollapsibleDocument();
+
+    const expanders = viewer.querySelectorAll<HTMLButtonElement>('.dinghai-diff-viewer__expander');
+    expect(expanders.length).toBe(2);
+    expect(expanders[0].textContent).toBe('Show 4 hidden lines');
+    expect(viewer.querySelectorAll('.dinghai-diff-viewer__line').length).toBe(14);
+
+    expanders[0].click();
+    expect(viewer.querySelectorAll('.dinghai-diff-viewer__expander').length).toBe(1);
+    expect(viewer.querySelectorAll('.dinghai-diff-viewer__line').length).toBe(18);
+
+    viewer.querySelector<HTMLButtonElement>('.dinghai-diff-viewer__expander')?.click();
+    expect(viewer.querySelector('.dinghai-diff-viewer__expander')).toBeNull();
+    expect(viewer.querySelectorAll('.dinghai-diff-viewer__line').length).toBe(22);
+  });
+
+  /* view 属性切换到 split 布局，删除行与新增行在同一对照行。 */
+  it('支持 unified 与 split 布局切换', () => {
+    const viewer = mountViewer();
+    viewer.document = createDocument();
+    expect(viewer.view).toBe('unified');
+
+    viewer.setAttribute('view', 'split');
+    expect(viewer.view).toBe('split');
+    const rows = viewer.querySelectorAll('.dinghai-diff-viewer__split-line');
+    expect(rows.length).toBeGreaterThan(0);
+    const toggle = viewer.querySelector('[data-view-toggle]');
+    expect(toggle?.getAttribute('aria-pressed')).toBe('true');
+
+    const changedRow = Array.from(rows).find((row) => row.querySelector('.dinghai-diff-viewer__code-text--deleted'));
+    expect(changedRow?.querySelector('.dinghai-diff-viewer__code-text--added')).not.toBeNull();
+
+    toggle?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(viewer.view).toBe('unified');
+    expect(viewer.querySelector('.dinghai-diff-viewer__line')).not.toBeNull();
+  });
+
+  /* 配对行渲染词级差异片段，变化词拥有独立语义 class。 */
+  it('渲染行内词级差异片段', () => {
+    const viewer = mountViewer();
+    viewer.document = createDocument();
+
+    const deletedWord = viewer.querySelector('.dinghai-diff-viewer__line--deleted .dinghai-diff-viewer__word--deleted');
+    expect(deletedWord?.textContent).toBe('1');
+    const addedWord = viewer.querySelector('.dinghai-diff-viewer__line--added .dinghai-diff-viewer__word--added');
+    expect(addedWord?.textContent).toBe('2');
+  });
+
+  /* 新输入重置过滤、搜索与折叠状态，避免旧状态污染新文档。 */
+  it('设置新输入时重置瞬态交互状态', () => {
+    const viewer = mountViewer();
+    viewer.document = createDocument();
+    typeInto(viewer, '.dinghai-diff-viewer__search', 'value');
+    expect(viewer.querySelectorAll('.dinghai-diff-viewer__match').length).toBeGreaterThan(0);
+
+    viewer.document = createDocument();
+    expect(viewer.querySelectorAll('.dinghai-diff-viewer__match').length).toBe(0);
+    expect(viewer.querySelector('.dinghai-diff-viewer__search-count')?.textContent).toBe('');
+  });
 });

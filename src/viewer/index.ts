@@ -9,4 +9,4 @@ export {
   DiffViewerElement,
   defineDiffViewer,
 } from './viewer';
-export type { ActiveFileChangeDetail, DiffErrorDetail } from './viewer';
+export type { ActiveFileChangeDetail, DiffErrorDetail, DiffViewerTheme } from './viewer';

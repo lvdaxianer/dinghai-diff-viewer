@@ -10,6 +10,26 @@ import { VIEWER_STYLES } from './styles';
 export const DIFF_VIEWER_TAG_NAME = 'dinghai-diff-viewer';
 
 /**
+ * 查看器支持的主题来源。
+ *
+ * inherited 不声明调色板，允许宿主通过继承和 token 决定外观。
+ *
+ * @author lvdaxianer@yeah.net
+ */
+export type DiffViewerTheme = 'inherited' | 'light' | 'dark' | 'system';
+
+/**
+ * 将未知主题值收敛到稳定的公开模式。
+ *
+ * @param value 可能来自 DOM attribute 的主题值。
+ * @returns 可安全用于 CSS data 属性的主题模式。
+ * @author lvdaxianer@yeah.net
+ */
+function normalizeTheme(value: string | null | undefined): DiffViewerTheme {
+  return value === 'light' || value === 'dark' || value === 'system' ? value : 'inherited';
+}
+
+/**
  * 当前文件切换事件的 detail。
  *
  * @author lvdaxianer@yeah.net
@@ -43,6 +63,10 @@ export interface DiffErrorDetail {
  * 在 SSR 或 Node 类型检查场景中避免模块导入阶段访问缺失的 HTMLElement。
  */
 const ViewerElementBase = (typeof HTMLElement === 'undefined' ? class {} : HTMLElement) as typeof HTMLElement;
+
+let nextViewerInstanceId = 0;
+
+const NARROW_CONTAINER_REM = 42;
 
 /**
  * 将文件状态转换成不依赖颜色的短标记。
@@ -187,6 +211,16 @@ function normalizeViewerError(error: unknown): Error & { readonly code?: string 
  * @author lvdaxianer@yeah.net
  */
 export class DiffViewerElement extends ViewerElementBase {
+  /**
+   * 主题属性由 DOM attribute 和 imperative API 共享。
+   *
+   * @returns 组件需要监听的 attribute 名称。
+   * @author lvdaxianer@yeah.net
+   */
+  public static get observedAttributes(): string[] {
+    return ['theme'];
+  }
+
   private _document?: DiffDocument;
 
   private _input?: DiffInput;
@@ -194,6 +228,14 @@ export class DiffViewerElement extends ViewerElementBase {
   private _error?: Error & { readonly code?: string };
 
   private _activeIndex = -1;
+
+  private _theme: DiffViewerTheme = 'inherited';
+
+  private _navigationOpen = true;
+
+  private readonly _navigationListId = `dinghai-diff-viewer-file-list-${++nextViewerInstanceId}`;
+
+  private _resizeObserver?: ResizeObserver;
 
   /**
    * 创建组件并绑定事件委托。
@@ -215,7 +257,60 @@ export class DiffViewerElement extends ViewerElementBase {
    * @author lvdaxianer@yeah.net
    */
   public connectedCallback(): void {
+    this.applyTheme();
+    this.observeContainer();
     this.render();
+  }
+
+  /**
+   * 从 DOM 断开时停止容器观察，避免保留宿主引用。
+   *
+   * @author lvdaxianer@yeah.net
+   */
+  public disconnectedCallback(): void {
+    this._resizeObserver?.disconnect();
+    this._resizeObserver = undefined;
+  }
+
+  /**
+   * 返回当前主题模式。
+   *
+   * @returns 当前主题模式。
+   * @author lvdaxianer@yeah.net
+   */
+  public get theme(): DiffViewerTheme {
+    return this._theme;
+  }
+
+  /**
+   * 同步主题模式，但不重建已有 diff 内容。
+   *
+   * @param value 新的主题模式。
+   * @author lvdaxianer@yeah.net
+   */
+  public set theme(value: DiffViewerTheme) {
+    const next = normalizeTheme(value);
+    if (typeof this.setAttribute !== 'function') {
+      this._theme = next;
+      return;
+    }
+    this.setAttribute('theme', next);
+  }
+
+  /**
+   * 响应宿主直接修改 theme attribute。
+   *
+   * @param name 变化的 attribute 名。
+   * @param oldValue 旧 attribute 值。
+   * @param newValue 新 attribute 值。
+   * @author lvdaxianer@yeah.net
+   */
+  public attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null): void {
+    if (name !== 'theme' || oldValue === newValue) return;
+    const next = normalizeTheme(newValue);
+    if (newValue !== next) return this.setAttribute('theme', next);
+    this._theme = next;
+    this.applyTheme();
   }
 
   /**
@@ -284,6 +379,17 @@ export class DiffViewerElement extends ViewerElementBase {
   }
 
   /**
+   * 将主题模式投影到 host data 属性，交给 CSS 即时切换 token。
+   *
+   * @author lvdaxianer@yeah.net
+   */
+  private applyTheme(): void {
+    if (typeof this.setAttribute !== 'function') return;
+    if (this.getAttribute('theme') !== this._theme) this.setAttribute('theme', this._theme);
+    this.setAttribute('data-theme', this._theme);
+  }
+
+  /**
    * 处理文件列表点击，支持事件委托。
    *
    * @param event 组件根节点收到的点击事件。
@@ -293,6 +399,11 @@ export class DiffViewerElement extends ViewerElementBase {
     const target = event.target;
     // 事件可能来自自定义元素内部的非元素节点。
     if (!(target instanceof Element)) return;
+    const toggle = target.closest<HTMLButtonElement>('[data-navigation-toggle]');
+    if (toggle) {
+      this.toggleNavigation();
+      return;
+    }
     const button = target.closest<HTMLButtonElement>('[data-file-index]');
     // 只有文件按钮才会触发选择，其他点击保持宿主行为。
     if (!button) return;
@@ -306,6 +417,15 @@ export class DiffViewerElement extends ViewerElementBase {
    * @author lvdaxianer@yeah.net
    */
   private handleKeyDown = (event: KeyboardEvent): void => {
+    const targetElement = event.target instanceof Element ? event.target : undefined;
+    const isNavigationToggle = targetElement?.closest('[data-navigation-toggle]') !== null;
+    if (event.key === 'Escape' && this._navigationOpen && isNavigationToggle) {
+      event.preventDefault();
+      this._navigationOpen = false;
+      this.updateNavigationState();
+      this.focusNavigationToggle();
+      return;
+    }
     const target = event.target;
     // 只处理文件按钮的键盘事件，避免干预宿主输入控件。
     if (!(target instanceof HTMLButtonElement) || !target.dataset.fileIndex) return;
@@ -429,6 +549,7 @@ export class DiffViewerElement extends ViewerElementBase {
     const root = document.createElement('div');
     root.className = 'dinghai-diff-viewer';
     root.setAttribute('data-layout', 'navigator');
+    root.setAttribute('data-navigation-open', String(this._navigationOpen));
     // 错误状态优先于文档状态，避免任何旧内容残留。
     if (this._error) return this.renderError(root);
     // 没有文件时仍保留统一的根容器，方便宿主布局。
@@ -457,15 +578,87 @@ export class DiffViewerElement extends ViewerElementBase {
    * @author lvdaxianer@yeah.net
    */
   private renderNavigator(): HTMLElement {
+    const shell = document.createElement('div');
+    shell.className = 'dinghai-diff-viewer__navigation-shell';
+    const toggle = document.createElement('button');
+    toggle.className = 'dinghai-diff-viewer__navigation-toggle';
+    toggle.type = 'button';
+    toggle.dataset.navigationToggle = 'true';
+    toggle.textContent = 'Files';
+    toggle.setAttribute('aria-controls', this._navigationListId);
+    toggle.setAttribute('aria-expanded', String(this._navigationOpen));
     const navigator = document.createElement('aside');
     navigator.className = 'dinghai-diff-viewer__navigator';
     const list = document.createElement('div');
     list.className = 'dinghai-diff-viewer__file-list';
+    list.id = this._navigationListId;
     list.setAttribute('role', 'listbox');
     list.setAttribute('aria-label', 'Changed files');
     for (const [index, file] of this._document?.files.entries() ?? []) list.append(renderFileButton(file, index, index === this._activeIndex));
     navigator.append(list);
-    return navigator;
+    shell.append(toggle, navigator);
+    return shell;
+  }
+
+  /**
+   * 切换窄容器中的文件导航 drawer 状态。
+   *
+   * @author lvdaxianer@yeah.net
+   */
+  private toggleNavigation(): void {
+    this._navigationOpen = !this._navigationOpen;
+    this.updateNavigationState();
+  }
+
+  /**
+   * 同步 drawer 的 DOM 状态和按钮无障碍属性。
+   *
+   * @author lvdaxianer@yeah.net
+   */
+  private updateNavigationState(): void {
+    const root = this.querySelector<HTMLElement>('.dinghai-diff-viewer');
+    const toggle = this.querySelector<HTMLButtonElement>('[data-navigation-toggle]');
+    if (root) root.setAttribute('data-navigation-open', String(this._navigationOpen));
+    if (toggle) toggle.setAttribute('aria-expanded', String(this._navigationOpen));
+  }
+
+  /**
+   * 监听宿主容器变宽，并恢复被窄布局关闭的导航状态。
+   *
+   * @author lvdaxianer@yeah.net
+   */
+  private observeContainer(): void {
+    if (typeof ResizeObserver === 'undefined') return;
+    this._resizeObserver?.disconnect();
+    this._resizeObserver = new ResizeObserver((entries) => {
+      const width = entries[0]?.contentRect.width ?? 0;
+      if (width > this.getNarrowContainerWidth() && !this._navigationOpen) {
+        this._navigationOpen = true;
+        this.updateNavigationState();
+      }
+    });
+    this._resizeObserver.observe(this);
+  }
+
+  /**
+   * 按 CSS rem 根字号计算窄容器断点，保持 JS 与 CSS 同步。
+   *
+   * @returns 与 42rem 对应的像素宽度。
+   * @author lvdaxianer@yeah.net
+   */
+  private getNarrowContainerWidth(): number {
+    if (typeof document === 'undefined') return NARROW_CONTAINER_REM * 16;
+    const rootSize = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+    return Number.isFinite(rootSize) && rootSize > 0 ? rootSize * NARROW_CONTAINER_REM : NARROW_CONTAINER_REM * 16;
+  }
+
+  /**
+   * 关闭 drawer 后把焦点收回可见的切换按钮。
+   *
+   * @author lvdaxianer@yeah.net
+   */
+  private focusNavigationToggle(): void {
+    this.querySelector<HTMLButtonElement>('[data-navigation-toggle]')?.focus();
   }
 
   /**

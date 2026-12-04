@@ -4,6 +4,16 @@
 
 [English README / 英文文档](./README.md)
 
+## 效果预览
+
+| Unified 视图 + diff 内搜索 | Split 双栏对照 |
+| --- | --- |
+| ![Unified 视图](docs/images/unified-light.png) | ![Split 视图](docs/images/split-view.png) |
+
+| 暗色主题 | mixed 主题（浅色导航 + 深色代码区） |
+| --- | --- |
+| ![暗色主题](docs/images/theme-dark.png) | ![mixed 主题](docs/images/theme-mixed.png) |
+
 ## 当前状态
 
 仓库已经具备首个可发布包边界（0.1.0）：核心标准化器、<dinghai-diff-viewer> 自定义元素、可读/压缩 CSS、现代 ESM/CJS bundle、TypeScript 声明，以及 ES5 语法浏览器 bundle。
@@ -54,7 +64,7 @@ viewer.input = normalizeDiffInput([
 ~~~
 
 ~~~html
-<dinghai-diff-viewer theme="system"></dinghai-diff-viewer>
+<dinghai-diff-viewer theme="system" view="split"></dinghai-diff-viewer>
 ~~~
 
 ## 包入口
@@ -89,7 +99,17 @@ defineDiffViewer(registry?) 对同一个 registry 是幂等的，并返回 DiffV
 
 - input: DiffInput | undefined：结构化文档、unified patch 文本或内容输入。
 - document: DiffDocument | undefined：标准化文档 getter/setter。
-- theme: inherited | light | dark | system：同步到 theme attribute。
+- theme: inherited | light | dark | system | mixed：同步到 theme attribute。mixed 让文件导航保持浅色调色板，代码区使用深色调色板。
+- view: unified | split：同步到 view attribute。split 以新旧两栏对照渲染，删除行与新增行按序配对。
+
+内置纯前端能力（不依赖后端）：
+
+- 文件过滤：导航上方的搜索框按路径子串过滤文件，ArrowDown 进入列表，Escape 清空过滤。
+- 增删统计：每个导航项和内容头部展示 +added −deleted 行数。
+- diff 内搜索：头部搜索框用 mark 元素高亮命中并显示命中计数，Enter/Shift+Enter 或上下按钮跳转，搜索范围是当前文件。
+- 上下文折叠：超过 7 行的连续上下文折叠为首尾各 3 行，点击 Show N hidden lines 展开。
+- 行内词级差异：配对的删除/新增行会在行背景上高亮变化的词。
+- 双栏对照：新旧两栏、两侧行号、长行自动折行。
 
 默认主题是 inherited。A+C 布局在宽容器中并列显示文件导航和一个聚焦的 unified diff；低于 42rem 容器断点后，导航变成带 toggle 的抽屉。
 
@@ -111,7 +131,7 @@ dinghai-diff-viewer {
 }
 ~~~
 
-可用 token 包括 text、text-muted、border、focus、surface、surface-subtle、selected、added、deleted、added-marker、deleted-marker，统一使用 --dinghai-diff-viewer- 前缀。A、D、M、R 以及 +、- 文本标记持续表达变更含义，不把颜色作为唯一信息来源。
+可用 token 包括 text、text-muted、border、focus、surface、surface-subtle、selected、added、deleted、added-marker、deleted-marker、modified-marker、renamed-marker，统一使用 --dinghai-diff-viewer- 前缀。A、D、M、R 以及 +、- 文本标记持续表达变更含义，不把颜色作为唯一信息来源。
 
 ## 输入形式
 
@@ -164,6 +184,20 @@ const document = normalizeDiffInput({
 ~~~
 
 比较器会推导 modified、added、deleted 或 renamed 状态，并生成 context、added、deleted 差异行。所有标准化结果都会复制并深度冻结。
+
+### 行内词级差异
+
+viewer 使用的词级比较器也已导出，供自定义渲染器使用：
+
+~~~ts
+import { computeInlineDiff } from 'dinghai-diff-viewer';
+
+const diff = computeInlineDiff('const value = 1;', 'const value = 2;');
+// diff.oldSegments -> [{ text: 'const value = ', changed: false }, { text: '1', changed: true }, ...]
+// diff.newSegments -> [{ text: 'const value = ', changed: false }, { text: '2', changed: true }, ...]
+~~~
+
+结果深度冻结。超过 token 上限的超长行退化为整行变化，保证计算成本有上界。
 
 ## 支持边界
 

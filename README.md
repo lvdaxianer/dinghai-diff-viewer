@@ -4,6 +4,16 @@
 
 [中文文档 / Chinese README](./README.zh-CN.md)
 
+## Screenshots
+
+| Unified view with in-diff search | Split view |
+| --- | --- |
+| ![Unified view](docs/images/unified-light.png) | ![Split view](docs/images/split-view.png) |
+
+| Dark theme | Mixed theme (light navigator, dark diff) |
+| --- | --- |
+| ![Dark theme](docs/images/theme-dark.png) | ![Mixed theme](docs/images/theme-mixed.png) |
+
 ## Status
 
 The repository contains the first release-ready package boundary (0.1.0): the core normalizer, the <dinghai-diff-viewer> custom element, readable and minified CSS, modern ESM/CJS bundles, TypeScript declarations, and ES5-syntax browser bundles.
@@ -54,7 +64,7 @@ viewer.input = normalizeDiffInput([
 ~~~
 
 ~~~html
-<dinghai-diff-viewer theme="system"></dinghai-diff-viewer>
+<dinghai-diff-viewer theme="system" view="split"></dinghai-diff-viewer>
 ~~~
 
 ## Package entry points
@@ -89,7 +99,17 @@ The element exposes:
 
 - input: DiffInput | undefined — structured document, unified patch text, or content input.
 - document: DiffDocument | undefined — normalized document getter/setter.
-- theme: inherited | light | dark | system — reflected by the theme attribute.
+- theme: inherited | light | dark | system | mixed — reflected by the theme attribute. mixed keeps the file navigator on a light palette while the diff panel uses a dark palette.
+- view: unified | split — reflected by the view attribute. split renders old and new content side by side with paired change rows.
+
+Built-in frontend capabilities (no backend required):
+
+- File filter: a search box above the navigator filters files by path substring; ArrowDown moves focus into the list, Escape clears the filter.
+- Change statistics: every navigator item and the content header show +added −deleted counts.
+- In-diff search: the header search box highlights matches with mark elements, shows a match counter, and navigates with Enter/Shift+Enter or the previous/next buttons. Search is scoped to the active file.
+- Context collapsing: context runs longer than 7 lines collapse to the first and last 3 lines with a Show N hidden lines expander.
+- Word-level inline diff: paired deleted/added lines highlight the changed words on top of the line background.
+- Split view: old and new columns with paired rows, per-side line numbers, and wrapped long lines.
 
 The default theme is inherited. The A+C layout shows the file navigator beside one focused unified diff on wide containers. Below the 42rem container breakpoint, the navigator becomes a drawer with a toggle.
 
@@ -111,7 +131,7 @@ dinghai-diff-viewer {
 }
 ~~~
 
-Available tokens include text, text-muted, border, focus, surface, surface-subtle, selected, added, deleted, added-marker, and deleted-marker, all prefixed with --dinghai-diff-viewer-. Change meaning remains visible through A, D, M, R, +, and - markers instead of relying on color alone.
+Available tokens include text, text-muted, border, focus, surface, surface-subtle, selected, added, deleted, added-marker, deleted-marker, modified-marker, and renamed-marker, all prefixed with --dinghai-diff-viewer-. Change meaning remains visible through A, D, M, R, +, and - markers instead of relying on color alone.
 
 ## Input forms
 
@@ -164,6 +184,20 @@ const document = normalizeDiffInput({
 ~~~
 
 The comparator derives modified, added, deleted, or renamed status and produces context, added, and deleted lines. All normalized results are cloned and deeply frozen.
+
+### Inline word diff
+
+The word-level comparator used by the viewer is exported for custom renderers:
+
+~~~ts
+import { computeInlineDiff } from 'dinghai-diff-viewer';
+
+const diff = computeInlineDiff('const value = 1;', 'const value = 2;');
+// diff.oldSegments -> [{ text: 'const value = ', changed: false }, { text: '1', changed: true }, ...]
+// diff.newSegments -> [{ text: 'const value = ', changed: false }, { text: '2', changed: true }, ...]
+~~~
+
+Results are deeply frozen. Lines above the token limit degrade to a single changed segment so the cost stays bounded.
 
 ## Supported boundary
 

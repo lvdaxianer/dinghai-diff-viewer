@@ -1,106 +1,131 @@
 # dinghai-diff-viewer
 
-> A framework-neutral diff model and normalization boundary for an embeddable frontend diff viewer.
+> A framework-neutral, embeddable frontend diff viewer with a normalized core model and a light-DOM Web Component.
 
 [中文文档 / Chinese README](./README.zh-CN.md)
 
 ## Status
 
-This repository currently provides the core input contract and `normalizeDiffInput` implementation. The viewer element, published package exports, ES5 bundles, and minified artifacts are planned for later OpenSpec tasks and are not available yet.
+The repository contains the first release-ready package boundary (0.1.0): the core normalizer, the <dinghai-diff-viewer> custom element, readable and minified CSS, modern ESM/CJS bundles, TypeScript declarations, and ES5-syntax browser bundles.
 
-The current package is private and is consumed from source during development. The package root entry at `src/index.ts` is intentionally empty today; the implemented source API is exported from `src/core/index.ts`.
+The package is designed to be published as dinghai-diff-viewer. This repository does not publish to npm automatically; run the release command only when you are ready.
 
-## What it does
+## Install
 
-`dinghai-diff-viewer` is being built as a small, framework-neutral frontend diff plugin. Its first stable boundary is a pure normalizer that turns three input forms into one immutable `DiffDocument` model:
+After the package is published:
 
-1. An already structured `DiffDocument`.
-2. Standard Git-style unified patch text.
-3. Old/new file content supplied through a `DiffContentInput` object.
+~~~bash
+npm install dinghai-diff-viewer
+~~~
 
-The later viewer is defined around an A+C interaction model: a file navigator on the left and one focused unified diff on the right. Theme inheritance, explicit light/dark/system modes, semantic theme tokens, and container-aware responsive behavior are public design directions in OpenSpec; no viewer or theme API is exported by the current source yet.
+For development from this repository:
 
-## Installation for the current repository
-
-The package has not been published and remains `private: true`. Clone the repository and install its development dependencies:
-
-```bash
+~~~bash
 git clone https://github.com/lvdaxianer/dinghai-diff-viewer.git
 cd dinghai-diff-viewer
 npm install
-```
+npm test
+~~~
 
-The current implementation can be imported from a TypeScript-aware ESM toolchain, test runner, or dev server. It is not yet a standalone browser script or a published npm entry.
+## Quick start
 
-## Source-level ESM usage
+The package root exports the core API and viewer API. The custom element is deliberately not registered as a module side effect:
 
-Because the current package root does not re-export the core API, import from the implemented source module while developing:
-
-```ts
+~~~ts
 import {
-  DiffInputError,
+  defineDiffViewer,
   normalizeDiffInput,
-  type DiffDocument,
-} from './src/core/index.ts';
+  type DiffViewerElement,
+} from 'dinghai-diff-viewer';
+import 'dinghai-diff-viewer/style.css';
 
-const document = normalizeDiffInput(`diff --git a/hello.txt b/hello.txt
---- a/hello.txt
-+++ b/hello.txt
-@@ -1 +1 @@
--hello
-+hello, world
-`);
+defineDiffViewer();
 
-const firstFile: DiffDocument['files'][number] = document.files[0];
-console.log(firstFile.path, firstFile.status, firstFile.hunks[0].lines);
+const viewer = document.querySelector('dinghai-diff-viewer') as DiffViewerElement | null;
+if (!viewer) throw new Error('viewer element is missing');
+viewer.input = normalizeDiffInput([
+  'diff --git a/hello.txt b/hello.txt',
+  '--- a/hello.txt',
+  '+++ b/hello.txt',
+  '@@ -1 +1 @@',
+  '-hello',
+  '+hello, world',
+].join('\n'));
+~~~
 
-try {
-  normalizeDiffInput('not a complete patch');
-} catch (error) {
-  if (error instanceof DiffInputError) {
-    console.error(error.code, error.message, error.line, error.path);
-  }
+~~~html
+<dinghai-diff-viewer theme="system"></dinghai-diff-viewer>
+~~~
+
+## Package entry points
+
+| Import or file | Purpose |
+| --- | --- |
+| dinghai-diff-viewer | Modern ESM/CJS package root with core and viewer exports |
+| dinghai-diff-viewer/style.css | Readable standalone viewer CSS |
+| dinghai-diff-viewer/style.min.css | Minified standalone viewer CSS |
+| dinghai-diff-viewer/legacy | Readable ES5-syntax IIFE bundle |
+| dinghai-diff-viewer/legacy.min | Minified ES5-syntax IIFE bundle |
+
+The package also exposes main, module, types, style, unpkg, and jsdelivr metadata.
+
+### Direct browser script
+
+The legacy bundle registers the element when loaded:
+
+~~~html
+<link rel="stylesheet" href="https://unpkg.com/dinghai-diff-viewer/dist/dinghai-diff-viewer.css">
+<script src="https://unpkg.com/dinghai-diff-viewer/dist/legacy/dinghai-diff-viewer.es5.min.js"></script>
+<dinghai-diff-viewer></dinghai-diff-viewer>
+~~~
+
+“ES5” describes JavaScript syntax transformation only. The distribution intentionally does not include polyfills for customElements, HTMLElement, Shadow DOM, ResizeObserver, CSS container queries, or other browser capabilities. The host application owns that compatibility policy; ResizeObserver is an enhancement used to restore the narrow navigation drawer after a container becomes wide.
+
+## Viewer API
+
+defineDiffViewer(registry?) is idempotent for the same registry and returns DiffViewerElement. It throws if the tag has already been registered with a different constructor.
+
+The element exposes:
+
+- input: DiffInput | undefined — structured document, unified patch text, or content input.
+- document: DiffDocument | undefined — normalized document getter/setter.
+- theme: inherited | light | dark | system — reflected by the theme attribute.
+
+The default theme is inherited. The A+C layout shows the file navigator beside one focused unified diff on wide containers. Below the 42rem container breakpoint, the navigator becomes a drawer with a toggle.
+
+Events:
+
+- active-file-change — event.detail.file and event.detail.index identify the selected file.
+- diff-error — event.detail.error contains the normalization error.
+
+The navigator supports Arrow Up/Down, Arrow Left/Right, Home, End, Enter, and Space. Escape closes the narrow drawer and restores focus to its toggle. Paths and diff lines are inserted as text nodes, so input content is not interpreted as HTML.
+
+## Theme customization
+
+Explicit modes use the same semantic token names:
+
+~~~css
+dinghai-diff-viewer {
+  --dinghai-diff-viewer-focus: #7c3aed;
+  --dinghai-diff-viewer-selected: #f3e8ff;
 }
-```
+~~~
 
-The same call is valid in JavaScript when the type-only import is removed:
-
-```js
-import { DiffInputError, normalizeDiffInput } from './src/core/index.ts';
-
-const result = normalizeDiffInput({
-  type: 'content',
-  files: [{
-    path: 'src/value.ts',
-    oldContent: 'const value = 1;\n',
-    newContent: 'const value = 2;\n',
-  }],
-});
-
-console.log(result.files[0].hunks[0].lines);
-```
-
-These are source-level ESM examples for a TypeScript-aware browser bundler. A direct browser URL, package export map, and prebuilt browser bundle will be documented when the package-distribution task is implemented.
+Available tokens include text, text-muted, border, focus, surface, surface-subtle, selected, added, deleted, added-marker, and deleted-marker, all prefixed with --dinghai-diff-viewer-. Change meaning remains visible through A, D, M, R, +, and - markers instead of relying on color alone.
 
 ## Input forms
 
-### 1. `DiffDocument`
+### Structured DiffDocument
 
-Use this form when another tool has already calculated the diff. The model contains files, file status, hunk ranges, and typed lines:
-
-```ts
-import { normalizeDiffInput } from './src/core/index.ts';
+~~~ts
+import { normalizeDiffInput } from 'dinghai-diff-viewer';
 
 const document = normalizeDiffInput({
   files: [{
     path: 'src/value.ts',
     status: 'modified',
     hunks: [{
-      oldStart: 1,
-      oldCount: 1,
-      newStart: 1,
-      newCount: 1,
-      header: 'value',
+      oldStart: 1, oldCount: 1, newStart: 1, newCount: 1, header: 'value',
       lines: [
         { type: 'deleted', content: 'const value = 1;', oldLineNumber: 1 },
         { type: 'added', content: 'const value = 2;', newLineNumber: 1 },
@@ -108,17 +133,11 @@ const document = normalizeDiffInput({
     }],
   }],
 });
-```
+~~~
 
-The normalizer validates the runtime shape, clones it, and deep-freezes the returned document. It also validates hunk counts, line-number continuity, and the relationship between status and old/new paths.
+### Unified patch text
 
-### 2. Unified patch text
-
-Pass standard Git-style unified patch text as a string. File headers, hunk ranges, line types, line numbers, added/deleted files, and complete rename metadata are normalized for you:
-
-```ts
-import { normalizeDiffInput } from './src/core/index.ts';
-
+~~~ts
 const document = normalizeDiffInput([
   'diff --git a/README.md b/README.md',
   '--- a/README.md',
@@ -127,100 +146,53 @@ const document = normalizeDiffInput([
   '-old title',
   '+new title',
 ].join('\n'));
+~~~
 
-console.log(document.files[0].path); // README.md
-console.log(document.files[0].status); // modified
-```
+Standard Git-style added, modified, deleted, and metadata-only renamed files are supported. Incomplete or contradictory patches throw DiffInputError with a stable code such as invalid-input or invalid-patch.
 
-The current parser supports standard Git-style file headers and hunks, including ordinary added, modified, deleted, and metadata-only renamed files. It rejects ambiguous or incomplete patches with a typed error instead of silently constructing a partial document.
+### Old/new content
 
-### 3. Old/new content
-
-Use `DiffContentInput` when the host has the two file versions but does not have a patch string:
-
-```ts
-import { normalizeDiffInput } from './src/core/index.ts';
-
+~~~ts
 const document = normalizeDiffInput({
   type: 'content',
-  files: [
-    {
-      path: 'src/value.ts',
-      oldContent: 'const value = 1;\n',
-      newContent: 'const value = 2;\nconst ready = true;\n',
-    },
-    { path: 'created.txt', newContent: 'created\n' },
-    { path: 'removed.txt', oldContent: 'removed\n' },
-    {
-      path: 'new-name.txt',
-      oldPath: 'old-name.txt',
-      newPath: 'new-name.txt',
-      oldContent: 'same\n',
-      newContent: 'same\n',
-    },
-  ],
+  files: [{
+    path: 'src/value.ts',
+    oldContent: 'const value = 1;\n',
+    newContent: 'const value = 2;\n',
+  }],
 });
+~~~
 
-console.log(document.files.map(({ path, status }) => ({ path, status })));
-```
+The comparator derives modified, added, deleted, or renamed status and produces context, added, and deleted lines. All normalized results are cloned and deeply frozen.
 
-The content comparator produces context, added, and deleted lines and derives `modified`, `added`, `deleted`, or `renamed` status from the supplied paths and content sides.
+## Supported boundary
 
-## Errors and immutability
+- Supported: standard Git-style unified patches and old/new content inputs.
+- Not supported: binary diffs, combined diffs, syntax highlighting, comments, approvals, network requests, or persistence.
+- The core normalizer is framework-neutral and can be used without the viewer.
 
-Parsing and validation failures use `DiffInputError`. Branch on its stable `code`, not on the human-readable message:
+## Development and release
 
-```ts
-import { DiffInputError, normalizeDiffInput } from './src/core/index.ts';
-
-try {
-  normalizeDiffInput('diff --git a/file.txt b/file.txt');
-} catch (error) {
-  if (error instanceof DiffInputError) {
-    switch (error.code) {
-      case 'invalid-input':
-      case 'invalid-patch':
-      case 'unsupported-format':
-        console.error(`${error.code}: ${error.message}`);
-        break;
-    }
-  }
-}
-```
-
-`normalizeDiffInput` returns a cloned, deeply frozen model. Treat the result as read-only and create a new input when the source changes; do not mutate the returned files, hunks, or lines.
-
-## Current parsing limits
-
-- Supported text input is standard Git-style unified patch syntax, plus the supported plain single-file unified form.
-- Binary diffs are not supported.
-- Combined diffs are not supported.
-- Incomplete, ambiguous, contradictory, or unknown patch metadata is rejected with `DiffInputError` using the `invalid-patch` code.
-- `unsupported-format` remains part of the public error-code contract for future format boundaries; the current parser does not claim support for other diff dialects.
-- No syntax highlighting, comments, approvals, network requests, or persistence are part of the current core API.
-
-## Planned viewer direction
-
-The OpenSpec design defines a future framework-neutral custom element with an A+C layout: file navigation beside a focused unified diff on wide containers, and a collapsible or overlaid navigator on narrow containers. The direction also includes inherited, light, dark, and system theme modes, semantic token overrides, visible focus, reduced-motion compatibility, and non-color change markers.
-
-Those are design constraints for later viewer tasks, not currently callable APIs. Do not rely on a custom element name, property, event, CSS token, or generated asset until that task is implemented and documented here.
-
-## Development commands
-
-```bash
+~~~bash
 npm test
 npm run typecheck
-openspec validate dinghai-diff-viewer --strict
-```
-
-The current repository also has a Vite build script for the existing project skeleton:
-
-```bash
 npm run build
-```
+npm pack --dry-run
+npm audit --omit=optional --audit-level=high
+openspec validate dinghai-diff-viewer --strict
+~~~
 
-ES5-compatible readable/minified bundles, package exports, declarations, and CSS distribution instructions will be added only after the package-distribution task produces and verifies those artifacts.
+npm run build creates modern ESM/CJS bundles, declarations, readable/minified CSS, and readable/minified ES5-syntax IIFE bundles under dist/legacy/. It also verifies package metadata, parses both legacy scripts with an ES5 parser, and compares the actual npm pack --dry-run file list against the release allowlist.
+
+To publish manually:
+
+~~~bash
+npm run build
+npm publish --access public
+~~~
+
+Update the version and release notes before each subsequent publication.
 
 ## License
 
-License information will be added before the first published package release.
+MIT License. See [LICENSE](./LICENSE).

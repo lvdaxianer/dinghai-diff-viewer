@@ -1,106 +1,131 @@
 # dinghai-diff-viewer
 
-> 面向可嵌入前端差异查看器的框架无关差异模型与输入标准化边界。
+> 面向可嵌入前端的框架无关 diff 查看器，提供标准化核心模型和基于 light DOM 的 Web Component。
 
 [English README / 英文文档](./README.md)
 
 ## 当前状态
 
-当前仓库提供核心输入契约和 `normalizeDiffInput` 实现。查看器元素、正式包导出、ES5 构建产物和压缩产物属于后续 OpenSpec 任务，目前尚未生成或可用。
+仓库已经具备首个可发布包边界（0.1.0）：核心标准化器、<dinghai-diff-viewer> 自定义元素、可读/压缩 CSS、现代 ESM/CJS bundle、TypeScript 声明，以及 ES5 语法浏览器 bundle。
 
-当前包仍是私有开发包，开发阶段直接使用源码。`src/index.ts` 目前有意保持空入口；已经实现的源码 API 从 `src/core/index.ts` 导出。
+包名规定为 dinghai-diff-viewer。本仓库不会自动发布到 npm；准备正式发布时再执行发布命令。
 
-## 项目定位
+## 安装
 
-`dinghai-diff-viewer` 计划成为一个小型、框架无关的前端 diff 插件。当前首先稳定的是纯输入标准化边界：它把三种输入统一为一份不可变的 `DiffDocument` 模型：
+包发布后：
 
-1. 已经结构化的 `DiffDocument`。
-2. 标准 Git 风格 unified patch 文本。
-3. 通过 `DiffContentInput` 提供的旧版本/新版本文件内容。
+~~~bash
+npm install dinghai-diff-viewer
+~~~
 
-后续查看器采用 A+C 交互模型：左侧文件导航，右侧聚焦展示一个文件的 unified diff。OpenSpec 已定义主题继承、明确的 light/dark/system 模式、语义主题 token 和基于容器的响应式方向；当前源码还没有导出查看器或主题 API。
+从仓库开发：
 
-## 当前仓库的安装方式
-
-项目尚未发布，并且 `package.json` 仍设置为 `private: true`。当前请从仓库克隆并安装开发依赖：
-
-```bash
+~~~bash
 git clone https://github.com/lvdaxianer/dinghai-diff-viewer.git
 cd dinghai-diff-viewer
 npm install
-```
+npm test
+~~~
 
-当前实现可以从支持 TypeScript 的 ESM 工具链、测试运行器或开发服务器中导入。它还不是可以直接通过 URL 加载的浏览器脚本，也不是已经发布的 npm 入口。
+## 快速开始
 
-## 源码级 ESM 使用
+包根入口同时导出 core API 和 viewer API。模块导入不会产生 custom element 的副作用注册：
 
-由于当前包根入口还没有重新导出 core API，开发时请从已经实现的源码模块导入：
-
-```ts
+~~~ts
 import {
-  DiffInputError,
+  defineDiffViewer,
   normalizeDiffInput,
-  type DiffDocument,
-} from './src/core/index.ts';
+  type DiffViewerElement,
+} from 'dinghai-diff-viewer';
+import 'dinghai-diff-viewer/style.css';
 
-const document = normalizeDiffInput(`diff --git a/hello.txt b/hello.txt
---- a/hello.txt
-+++ b/hello.txt
-@@ -1 +1 @@
--hello
-+hello, world
-`);
+defineDiffViewer();
 
-const firstFile: DiffDocument['files'][number] = document.files[0];
-console.log(firstFile.path, firstFile.status, firstFile.hunks[0].lines);
+const viewer = document.querySelector('dinghai-diff-viewer') as DiffViewerElement | null;
+if (!viewer) throw new Error('viewer element is missing');
+viewer.input = normalizeDiffInput([
+  'diff --git a/hello.txt b/hello.txt',
+  '--- a/hello.txt',
+  '+++ b/hello.txt',
+  '@@ -1 +1 @@',
+  '-hello',
+  '+hello, world',
+].join('\n'));
+~~~
 
-try {
-  normalizeDiffInput('not a complete patch');
-} catch (error) {
-  if (error instanceof DiffInputError) {
-    console.error(error.code, error.message, error.line, error.path);
-  }
+~~~html
+<dinghai-diff-viewer theme="system"></dinghai-diff-viewer>
+~~~
+
+## 包入口
+
+| 导入或文件 | 用途 |
+| --- | --- |
+| dinghai-diff-viewer | 现代 ESM/CJS 包根入口，包含 core 和 viewer 导出 |
+| dinghai-diff-viewer/style.css | 可读独立 viewer CSS |
+| dinghai-diff-viewer/style.min.css | 压缩独立 viewer CSS |
+| dinghai-diff-viewer/legacy | 可读 ES5 语法 IIFE bundle |
+| dinghai-diff-viewer/legacy.min | 压缩 ES5 语法 IIFE bundle |
+
+同时提供 main、module、types、style、unpkg 和 jsdelivr 元数据，兼容常见工具链。
+
+### 直接使用浏览器脚本
+
+legacy bundle 加载后会注册组件：
+
+~~~html
+<link rel="stylesheet" href="https://unpkg.com/dinghai-diff-viewer/dist/dinghai-diff-viewer.css">
+<script src="https://unpkg.com/dinghai-diff-viewer/dist/legacy/dinghai-diff-viewer.es5.min.js"></script>
+<dinghai-diff-viewer></dinghai-diff-viewer>
+~~~
+
+“ES5”只表示 JavaScript 语法被转换。分发包不会内置 customElements、HTMLElement、Shadow DOM、ResizeObserver、CSS container queries 或其他浏览器能力的 polyfill。兼容策略由宿主应用负责；ResizeObserver 只是用于容器变宽后恢复窄布局导航抽屉的增强能力。
+
+## Viewer API
+
+defineDiffViewer(registry?) 对同一个 registry 是幂等的，并返回 DiffViewerElement。如果标签已由其他构造函数注册，则会抛出异常。
+
+组件提供：
+
+- input: DiffInput | undefined：结构化文档、unified patch 文本或内容输入。
+- document: DiffDocument | undefined：标准化文档 getter/setter。
+- theme: inherited | light | dark | system：同步到 theme attribute。
+
+默认主题是 inherited。A+C 布局在宽容器中并列显示文件导航和一个聚焦的 unified diff；低于 42rem 容器断点后，导航变成带 toggle 的抽屉。
+
+事件：
+
+- active-file-change：event.detail.file 和 event.detail.index 标识当前文件。
+- diff-error：event.detail.error 包含标准化错误。
+
+文件导航支持 Arrow Up/Down、Arrow Left/Right、Home、End、Enter 和 Space。窄布局中 Escape 会关闭抽屉并把焦点还给 toggle。路径和 diff 行都作为文本节点写入，不会把输入内容当作 HTML 解析。
+
+## 主题定制
+
+显式主题模式使用同一套语义 token：
+
+~~~css
+dinghai-diff-viewer {
+  --dinghai-diff-viewer-focus: #7c3aed;
+  --dinghai-diff-viewer-selected: #f3e8ff;
 }
-```
+~~~
 
-删除类型专用的 import 后，同一个调用也可以在 JavaScript 中使用：
+可用 token 包括 text、text-muted、border、focus、surface、surface-subtle、selected、added、deleted、added-marker、deleted-marker，统一使用 --dinghai-diff-viewer- 前缀。A、D、M、R 以及 +、- 文本标记持续表达变更含义，不把颜色作为唯一信息来源。
 
-```js
-import { DiffInputError, normalizeDiffInput } from './src/core/index.ts';
+## 输入形式
 
-const result = normalizeDiffInput({
-  type: 'content',
-  files: [{
-    path: 'src/value.ts',
-    oldContent: 'const value = 1;\n',
-    newContent: 'const value = 2;\n',
-  }],
-});
+### 结构化 DiffDocument
 
-console.log(result.files[0].hunks[0].lines);
-```
-
-这是面向支持 TypeScript 的浏览器 bundler 的源码级 ESM 示例。正式的浏览器 URL、包 export map 和预构建浏览器 bundle 会在 package-distribution 任务完成后再补充。
-
-## 三种输入形式
-
-### 1. `DiffDocument`
-
-如果其他工具已经完成 diff 计算，可以直接传入结构化模型。模型包含文件、文件状态、hunk 范围和带类型的差异行：
-
-```ts
-import { normalizeDiffInput } from './src/core/index.ts';
+~~~ts
+import { normalizeDiffInput } from 'dinghai-diff-viewer';
 
 const document = normalizeDiffInput({
   files: [{
     path: 'src/value.ts',
     status: 'modified',
     hunks: [{
-      oldStart: 1,
-      oldCount: 1,
-      newStart: 1,
-      newCount: 1,
-      header: 'value',
+      oldStart: 1, oldCount: 1, newStart: 1, newCount: 1, header: 'value',
       lines: [
         { type: 'deleted', content: 'const value = 1;', oldLineNumber: 1 },
         { type: 'added', content: 'const value = 2;', newLineNumber: 1 },
@@ -108,17 +133,11 @@ const document = normalizeDiffInput({
     }],
   }],
 });
-```
+~~~
 
-标准化过程会校验运行时结构、复制输入并深度冻结返回的文档，同时校验 hunk 计数、行号连续性，以及状态和新旧路径之间的关系。
+### Unified patch 文本
 
-### 2. Unified patch 文本
-
-把标准 Git 风格 unified patch 文本作为字符串传入。文件头、hunk 范围、行类型、行号、新增/删除文件和完整重命名元数据都会被标准化：
-
-```ts
-import { normalizeDiffInput } from './src/core/index.ts';
-
+~~~ts
 const document = normalizeDiffInput([
   'diff --git a/README.md b/README.md',
   '--- a/README.md',
@@ -127,100 +146,53 @@ const document = normalizeDiffInput([
   '-old title',
   '+new title',
 ].join('\n'));
+~~~
 
-console.log(document.files[0].path); // README.md
-console.log(document.files[0].status); // modified
-```
+支持标准 Git 风格的新增、修改、删除，以及只有元数据的重命名文件。不完整或互相矛盾的 patch 会抛出 DiffInputError，并提供 invalid-input 或 invalid-patch 等稳定 code。
 
-当前 parser 支持标准 Git 风格文件头和 hunk，包括普通新增、修改、删除，以及只有完整重命名元数据的文件。对于有歧义或不完整的 patch，会返回 typed error，而不是静默构造不完整文档。
+### 旧版本/新版本内容
 
-### 3. 旧版本/新版本内容
-
-如果宿主拿到的是两个版本的文件内容，而不是 patch 字符串，可以使用 `DiffContentInput`：
-
-```ts
-import { normalizeDiffInput } from './src/core/index.ts';
-
+~~~ts
 const document = normalizeDiffInput({
   type: 'content',
-  files: [
-    {
-      path: 'src/value.ts',
-      oldContent: 'const value = 1;\n',
-      newContent: 'const value = 2;\nconst ready = true;\n',
-    },
-    { path: 'created.txt', newContent: 'created\n' },
-    { path: 'removed.txt', oldContent: 'removed\n' },
-    {
-      path: 'new-name.txt',
-      oldPath: 'old-name.txt',
-      newPath: 'new-name.txt',
-      oldContent: 'same\n',
-      newContent: 'same\n',
-    },
-  ],
+  files: [{
+    path: 'src/value.ts',
+    oldContent: 'const value = 1;\n',
+    newContent: 'const value = 2;\n',
+  }],
 });
+~~~
 
-console.log(document.files.map(({ path, status }) => ({ path, status })));
-```
+比较器会推导 modified、added、deleted 或 renamed 状态，并生成 context、added、deleted 差异行。所有标准化结果都会复制并深度冻结。
 
-内容比较会生成 context、added、deleted 三种差异行，并根据传入的路径和内容侧推导 `modified`、`added`、`deleted` 或 `renamed` 状态。
+## 支持边界
 
-## 错误与不可变结果
+- 支持：标准 Git 风格 unified patch 和旧/新内容输入。
+- 不支持：binary diff、combined diff、语法高亮、评论、审批、网络请求或持久化。
+- core 标准化器与框架无关，可以脱离 viewer 单独使用。
 
-解析和校验失败统一使用 `DiffInputError`。请根据稳定的 `code` 分支，不要根据面向用户的 message 文本分支：
+## 开发与发布
 
-```ts
-import { DiffInputError, normalizeDiffInput } from './src/core/index.ts';
-
-try {
-  normalizeDiffInput('diff --git a/file.txt b/file.txt');
-} catch (error) {
-  if (error instanceof DiffInputError) {
-    switch (error.code) {
-      case 'invalid-input':
-      case 'invalid-patch':
-      case 'unsupported-format':
-        console.error(`${error.code}: ${error.message}`);
-        break;
-    }
-  }
-}
-```
-
-`normalizeDiffInput` 返回的是复制后深度冻结的模型。请把结果视为只读；源数据变化时重新创建输入，不要修改返回的文件、hunk 或差异行。
-
-## 当前解析限制
-
-- 文本输入支持标准 Git 风格 unified patch，以及受支持的单文件简化 unified 格式。
-- 不支持 binary diff。
-- 不支持 combined diff。
-- 不完整、有歧义、互相矛盾或未知 patch 元数据会被拒绝，并使用 `DiffInputError` 的 `invalid-patch` code。
-- `unsupported-format` 属于公开错误码契约，供未来格式边界使用；当前 parser 不宣称支持其他 diff 方言。
-- 当前 core API 不包含语法高亮、评论、审批、网络请求或持久化。
-
-## 后续查看器方向
-
-OpenSpec 设计的后续框架无关 custom element 采用 A+C 布局：宽容器中并列展示文件导航和聚焦 unified diff，窄容器中让文件导航可折叠或覆盖显示，同时保持 diff 可读。方向还包括 inherited、light、dark、system 主题模式、语义 token 覆盖、可见焦点、减弱动效兼容和不依赖颜色的变更标记。
-
-这些是后续 viewer 任务的设计约束，不是当前可以调用的 API。在对应任务实现并更新文档前，请不要依赖 custom element 名称、属性、事件、CSS token 或生成的资源文件。
-
-## 开发命令
-
-```bash
+~~~bash
 npm test
 npm run typecheck
-openspec validate dinghai-diff-viewer --strict
-```
-
-当前项目骨架也提供 Vite build 命令：
-
-```bash
 npm run build
-```
+npm pack --dry-run
+npm audit --omit=optional --audit-level=high
+openspec validate dinghai-diff-viewer --strict
+~~~
 
-只有在 package-distribution 任务实际生成并验证这些产物后，才会补充 ES5 兼容的可读/压缩 bundle、包 exports、声明文件和 CSS 分发说明。
+npm run build 会生成现代 ESM/CJS bundle、声明文件、可读/压缩 CSS，以及位于 dist/legacy/ 下的可读/压缩 ES5 语法 IIFE bundle。构建还会校验包 metadata，使用 ES5 parser 解析两个 legacy 脚本，并把实际 npm pack --dry-run 文件列表和发布白名单进行比较。
+
+手动发布：
+
+~~~bash
+npm run build
+npm publish --access public
+~~~
+
+后续每次发布前请更新版本号和发布说明。
 
 ## License
 
-首个正式发布包之前会补充许可证信息。
+MIT License，详见 [LICENSE](./LICENSE)。

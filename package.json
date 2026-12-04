@@ -1,7 +1,17 @@
 {
   "name": "dinghai-diff-viewer",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "description": "Framework-neutral embeddable frontend diff viewer with a normalized core model.",
+  "author": "lvdaxianer",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lvdaxianer/dinghai-diff-viewer.git"
+  },
+  "bugs": {
+    "url": "https://github.com/lvdaxianer/dinghai-diff-viewer/issues"
+  },
+  "homepage": "https://github.com/lvdaxianer/dinghai-diff-viewer#readme",
   "type": "module",
   "engines": {
     "node": ">=22.12.0"
@@ -9,10 +19,49 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "build": "vite build"
+    "typecheck:build": "tsc -p tsconfig.build.json",
+    "clean": "node scripts/clean-dist.mjs",
+    "build:modern": "vite build",
+    "build:legacy": "node scripts/build-legacy.mjs",
+    "verify:package": "node scripts/verify-package.mjs",
+    "build": "npm run clean && npm run build:modern && npm run build:legacy && npm run typecheck:build && npm run verify:package"
+  },
+  "main": "./dist/modern/index.cjs",
+  "module": "./dist/modern/index.js",
+  "types": "./dist/types/index.d.ts",
+  "style": "./dist/dinghai-diff-viewer.css",
+  "unpkg": "./dist/legacy/dinghai-diff-viewer.es5.min.js",
+  "jsdelivr": "./dist/legacy/dinghai-diff-viewer.es5.min.js",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/modern/index.js",
+      "require": "./dist/modern/index.cjs",
+      "default": "./dist/modern/index.js"
+    },
+    "./style.css": "./dist/dinghai-diff-viewer.css",
+    "./style.min.css": "./dist/dinghai-diff-viewer.min.css",
+    "./legacy": "./dist/legacy/dinghai-diff-viewer.es5.js",
+    "./legacy.min": "./dist/legacy/dinghai-diff-viewer.es5.min.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/"
   },
   "devDependencies": {
+    "@babel/core": "^7.29.17",
+    "@babel/preset-env": "^7.29.17",
+    "@types/node": "^26.6.11",
+    "acorn": "^8.19.0",
+    "clean-css": "^5.3.3",
     "jsdom": "^26.1.0",
+    "terser": "^5.51.4",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"

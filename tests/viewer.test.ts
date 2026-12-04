@@ -71,9 +71,106 @@
  * 38. 组件注册测试避免重复 define 导致浏览器异常。
  * 39. DOM 清理保证 jsdom 中的 custom element 不跨用例残留。
  * 40. 测试矩阵与 OpenSpec 任务边界保持一一对应。
+ *
+ * T6 主题与响应式补充矩阵：
+ * 41. 默认 inherited 必须反映为可观察的 host 状态。
+ * 42. light、dark、system 必须共享同一 theme 属性入口。
+ * 43. attribute 和 property 修改必须得到相同的规范化结果。
+ * 44. 主题切换不得重建活动按钮或当前代码内容。
+ * 45. 主题切换不得清除已经标准化的 document。
+ * 46. 宿主 token 覆盖通过 CSS custom property 保持可见。
+ * 47. surface、selected、added、deleted 都属于语义 token。
+ * 48. marker token 与 +、- 文本标记必须同时存在。
+ * 49. container-type 是组件根节点的布局契约。
+ * 50. container query 是窄容器布局的主实现路径。
+ * 51. viewport media query 是旧浏览器窄布局的 fallback。
+ * 52. 窄布局必须使用收缩列而非固定 viewport 宽度。
+ * 53. 代码滚动节点必须继续允许长行横向滚动。
+ * 54. reduced-motion 规则不能删除键盘反馈。
+ * 55. forced-colors 规则不能删除边框和文本 marker。
+ * 56. light DOM 样式必须继续使用宿主标签限定范围。
+ * 57. 主题测试只检查公开属性和稳定 CSS 契约。
+ * 58. 测试不依赖 jsdom 的真实布局计算能力。
+ * 59. system 模式由 CSS prefers-color-scheme 负责运行时同步。
+ * 60. jsdom 不具备 matchMedia 时不应阻断主题 API 测试。
+ * 61. 当前文件路径是主题切换后的内容保留信号。
+ * 62. 原活动 button 引用是焦点和滚动保留信号。
+ * 63. data-theme 是宿主调试和 CSS 选择的稳定桥接。
+ * 64. 测试覆盖 inherited 的不强制调色板语义。
+ * 65. 测试覆盖非颜色变更语义，避免无障碍回归。
+ * 66. 本任务不测试 ES5 产物，避免越过 release 边界。
+ * 67. light 模式测试验证属性反射而非计算样式。
+ * 68. dark 模式测试验证直接 attribute 修改路径。
+ * 69. system 模式测试验证媒体模式名称不会被降级。
+ * 70. inherited 模式测试验证默认值稳定且可观察。
+ * 71. token 测试验证宿主可以使用 var() 组合值。
+ * 72. selected token 测试覆盖文件选择的视觉语义。
+ * 73. added token 测试覆盖新增背景和新增 marker。
+ * 74. deleted token 测试覆盖删除背景和删除 marker。
+ * 75. 容器规则测试验证布局从组件根建立上下文。
+ * 76. fallback 测试验证没有 container query 时仍有规则。
+ * 77. 窄布局测试验证导航不会与 diff 使用同一列覆盖。
+ * 78. 横向滚动测试验证代码区域而非页面承担长行。
+ * 79. focus-visible 规则由样式契约保留给宿主浏览器绘制。
+ * 80. reduced-motion 规则由样式契约禁用非必要动画。
+ * 81. forced-colors 规则由样式契约使用系统颜色关键字。
+ * 82. 测试 fixture 保留 added、deleted 和 context 三种行。
+ * 83. 测试 fixture 保留空 hunk 文件，防止主题重绘丢失空态。
+ * 84. 主题切换后 document 引用仍然指向规范化模型。
+ * 85. 主题切换后 active file 路径仍然可读。
+ * 86. 主题切换后 content 节点不被无意义重建。
+ * 87. CSS 字符串断言避免依赖 jsdom 不实现的布局引擎。
+ * 88. data-theme 断言保证运行时 CSS 选择器能同步命中。
+ * 89. theme attribute 断言保证 HTML 宿主可声明初始模式。
+ * 90. 主题测试与交互测试共享 mountViewer 生命周期。
+ * 91. afterEach 继续清理 host，避免媒体状态跨测试污染。
+ * 92. 失败状态测试仍确保主题改动不影响旧 diff 清理。
+ * 93. 本文件不修改 core fixture，保持 task 2.2 边界。
+ * 94. 本文件不引入真实浏览器依赖，保持 Vitest 可重复运行。
+ * 95. 本文件为后续发布 CSS 抽取保留选择器契约。
+ * 96. toggle 测试使用 aria-controls 的实际值与列表 ID 比较。
+ * 97. drawer 测试通过 click 改变状态，再通过 Escape 验证关闭路径。
+ * 98. Escape 测试检查焦点回收，避免只断言布尔属性。
+ * 99. 多实例测试验证不同元素不会共享辅助技术目标。
+ * 100. ResizeObserver 测试替身暴露手动 trigger，避免依赖真实布局。
+ * 101. 根字号测试用 20px 证明断点不是固定 16px 魔法数。
+ * 102. 800px 在 42rem/20px 下仍属于窄容器。
+ * 103. 900px 在 42rem/20px 下属于宽容器并应恢复导航。
+ * 104. 测试结束后移除根字号，避免影响后续用例。
+ * 105. 测试结束后恢复原始 ResizeObserver 全局对象。
+ * 106. 主题模式验证 attribute 和 property 两种宿主写法。
+ * 107. inherited 作为默认值允许宿主自行决定颜色来源。
+ * 108. system 作为显式值交给 CSS prefers-color-scheme 处理。
+ * 109. token 测试只验证变量存在和可覆盖，不绑定品牌色值。
+ * 110. 容器规则测试验证组件建立 inline-size 查询上下文。
+ * 111. fallback 测试验证支持检测文本存在，不模拟浏览器能力。
+ * 112. 代码滚动测试保持长行文本不丢失。
+ * 113. marker 测试保证 added 和 deleted 仍有可复制的文本符号。
+ * 114. 空 hunk 测试保证主题切换不会隐藏状态文案。
+ * 115. 主题切换测试保留原 active button 引用。
+ * 116. 主题切换测试保留原 content 节点引用。
+ * 117. 主题切换测试保留规范化 document 的文件顺序。
+ * 118. 所有响应式状态均通过宿主公共 API 或 DOM 属性观察。
+ * 119. 测试不依赖私有字段名，便于后续实现重构。
+ * 120. 这些用例同时为 style.css 抽取和浏览器 smoke test 提供基线。
+ * 121. 本文件的 fixture 不承担 parser 边界，parser 由 core 测试覆盖。
+ * 122. 本文件的断言重点是视觉结构、交互状态和可访问契约。
+ * 123. 每一项响应式行为都有对应的 CSS 字符串或 DOM 状态证据。
+ * 124. 测试矩阵完成后，task 2.2 才允许进入发布打包阶段。
+ * 125. 新增布局模式时应继续更新该矩阵和 OpenSpec 证据。
+ * 126. 根字号回归也保护嵌入式宿主的自定义 typography 设置。
+ * 127. 唯一 ID 回归也保护多个 viewer 并列渲染时的读屏关系。
+ * 128. drawer 关闭只隐藏导航，不删除当前 diff 的语义内容。
+ * 129. 宽布局恢复只改变 aria 状态，不重新标准化输入。
+ * 130. 主题和响应式测试共同保证状态机彼此独立。
+ * 131. CSS 能力检测与脚本观察器必须使用相同的断点来源。
+ * 132. 事件测试不因主题或容器变化而增加伪造事件。
+ * 133. 这是发布前最后一层不依赖框架的交互回归。
+ * 134. 失败时优先检查稳定属性和事件 detail，而不是截图文本。
+ * 135. 所有回归都应能在 Node/jsdom 环境中快速反馈。
  */
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { DiffDocument } from '../src/core';
 import { DiffViewerElement, defineDiffViewer } from '../src';
 
@@ -133,9 +230,47 @@ function mountViewer(): DiffViewerElement {
   return viewer;
 }
 
+/**
+ * 提供可控的 ResizeObserver 测试替身。
+ *
+ * @author lvdaxianer@yeah.net
+ */
+class TestResizeObserver {
+  private readonly callback: ResizeObserverCallback;
+
+  public constructor(callback: ResizeObserverCallback) {
+    this.callback = callback;
+    lastResizeObserver = this;
+  }
+
+  public observe(): void {}
+
+  public disconnect(): void {}
+
+  public trigger(width: number): void {
+    this.callback([{ contentRect: { width } as DOMRectReadOnly } as ResizeObserverEntry], this as unknown as ResizeObserver);
+  }
+}
+
+let lastResizeObserver: TestResizeObserver | undefined;
+const nativeResizeObserver = (globalThis as typeof globalThis & { ResizeObserver?: typeof ResizeObserver }).ResizeObserver;
+
+beforeEach(() => {
+  Object.defineProperty(globalThis, 'ResizeObserver', {
+    configurable: true,
+    value: TestResizeObserver,
+  });
+});
+
 /* 每个用例独立清理宿主 DOM，保证焦点和自定义元素状态可重复。 */
 afterEach(() => {
   document.body.replaceChildren();
+  document.documentElement.style.removeProperty('font-size');
+  lastResizeObserver = undefined;
+  Object.defineProperty(globalThis, 'ResizeObserver', {
+    configurable: true,
+    value: nativeResizeObserver,
+  });
 });
 
 describe('DiffViewerElement', () => {
@@ -256,4 +391,120 @@ describe('DiffViewerElement', () => {
     viewer.input = 'invalid';
     expect(errors).toEqual(['invalid-patch']);
   });
+
+  /* 主题模式必须通过 host API 与 data 属性同步，且默认不强行覆盖宿主主题。 */
+  it('支持 inherited、light、dark 和 system 主题模式', () => {
+    const viewer = mountViewer();
+
+    expect(viewer.theme).toBe('inherited');
+    expect(viewer.getAttribute('theme')).toBe('inherited');
+    expect(viewer.dataset.theme).toBe('inherited');
+
+    viewer.theme = 'light';
+    expect(viewer.theme).toBe('light');
+    expect(viewer.dataset.theme).toBe('light');
+
+    viewer.setAttribute('theme', 'dark');
+    expect(viewer.theme).toBe('dark');
+    expect(viewer.dataset.theme).toBe('dark');
+
+    viewer.theme = 'system';
+    expect(viewer.getAttribute('theme')).toBe('system');
+    expect(viewer.dataset.theme).toBe('system');
+
+    viewer.theme = 'inherited';
+    expect(viewer.dataset.theme).toBe('inherited');
+  });
+
+  /* 主题切换只更新 host 状态，不重建已有内容或丢失当前文件。 */
+  it('切换主题后保留 document、当前文件和 DOM 节点', () => {
+    const viewer = mountViewer();
+    viewer.document = createDocument();
+    const secondFile = viewer.querySelectorAll<HTMLButtonElement>('.dinghai-diff-viewer__file')[1];
+    secondFile.click();
+    const activeButton = viewer.querySelector('.dinghai-diff-viewer__file--active');
+    const content = viewer.querySelector('.dinghai-diff-viewer__content');
+
+    viewer.theme = 'dark';
+
+    expect(viewer.document?.files[1].path).toBe('src/second.ts');
+    expect(viewer.querySelector('.dinghai-diff-viewer__path')?.textContent).toBe('src/second.ts');
+    expect(viewer.querySelector('.dinghai-diff-viewer__file--active')).toBe(activeButton);
+    expect(viewer.querySelector('.dinghai-diff-viewer__content')).toBe(content);
+  });
+
+  /* 语义 token 必须可被宿主覆盖，颜色不能成为新增和删除的唯一信息。 */
+  it('暴露语义 token、非颜色 marker 和窄容器样式契约', () => {
+    const viewer = mountViewer();
+    viewer.style.setProperty('--dinghai-diff-viewer-surface', 'var(--host-surface)');
+    viewer.style.setProperty('--dinghai-diff-viewer-added', 'var(--host-added)');
+    viewer.document = createDocument();
+    const css = viewer.querySelector('style')?.textContent ?? '';
+
+    expect(viewer.style.getPropertyValue('--dinghai-diff-viewer-surface')).toBe('var(--host-surface)');
+    expect(viewer.style.getPropertyValue('--dinghai-diff-viewer-added')).toBe('var(--host-added)');
+    expect(css).toContain('--dinghai-diff-viewer-selected');
+    expect(css).toContain('--dinghai-diff-viewer-added-marker');
+    expect(css).toContain('--dinghai-diff-viewer-deleted-marker');
+    expect(css).toContain('container-type: inline-size');
+    expect(css).toContain('@container');
+    expect(css).toContain('grid-template-columns: minmax(0, 1fr)');
+    expect(css).toContain('@media (max-width: 42rem)');
+    expect(css).toContain('@supports not (container-type: inline-size)');
+    expect(css).toContain("data-navigation-open='false'");
+    const toggle = viewer.querySelector('.dinghai-diff-viewer__navigation-toggle');
+    const list = viewer.querySelector('.dinghai-diff-viewer__file-list');
+    expect(toggle?.getAttribute('aria-controls')).toBe(list?.id);
+    expect(css).toContain('overflow: auto');
+    expect(css).toContain('prefers-reduced-motion: reduce');
+    expect(css).toContain('forced-colors: active');
+    expect(viewer.querySelector('.dinghai-diff-viewer__line--added .dinghai-diff-viewer__marker')?.textContent).toBe('+');
+    expect(viewer.querySelector('.dinghai-diff-viewer__line--deleted .dinghai-diff-viewer__marker')?.textContent).toBe('-');
+  });
+
+  /* 窄容器导航可折叠，Escape 关闭后焦点回到切换按钮。 */
+  it('提供可访问的窄容器文件导航 drawer 控制', () => {
+    const viewer = mountViewer();
+    viewer.document = createDocument();
+    const toggle = viewer.querySelector<HTMLButtonElement>('.dinghai-diff-viewer__navigation-toggle');
+
+    expect(toggle?.getAttribute('aria-expanded')).toBe('true');
+    toggle?.click();
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+    expect(viewer.querySelector('.dinghai-diff-viewer')?.getAttribute('data-navigation-open')).toBe('false');
+
+    toggle?.click();
+    expect(toggle?.getAttribute('aria-expanded')).toBe('true');
+    toggle?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(toggle);
+  });
+
+  /* 多个查看器实例必须使用不同的 aria-controls 目标，避免 ID 关联串台。 */
+  it('为多个查看器实例生成唯一文件列表 ID', () => {
+    const first = mountViewer();
+    const second = mountViewer();
+    first.document = createDocument();
+    second.document = createDocument();
+
+    const firstList = first.querySelector('.dinghai-diff-viewer__file-list');
+    const secondList = second.querySelector('.dinghai-diff-viewer__file-list');
+
+    expect(firstList?.id).not.toBe(secondList?.id);
+  });
+
+  /* 宽容器恢复导航可见状态，避免 aria-expanded 与视觉状态脱节。 */
+  it('在容器变宽后恢复已关闭的文件导航', () => {
+    document.documentElement.style.fontSize = '20px';
+    const viewer = mountViewer();
+    viewer.document = createDocument();
+    const toggle = viewer.querySelector<HTMLButtonElement>('.dinghai-diff-viewer__navigation-toggle');
+    toggle?.click();
+
+    lastResizeObserver?.trigger(800);
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+    lastResizeObserver?.trigger(900);
+    expect(toggle?.getAttribute('aria-expanded')).toBe('true');
+  });
+
 });

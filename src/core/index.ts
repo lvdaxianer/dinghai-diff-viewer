@@ -118,4 +118,6 @@ export interface DiffParseError {
 }
 
 export { DiffInputError } from './errors';
+export { computeInlineDiff } from './inline';
+export type { InlineLineDiff, InlineSegment } from './inline';
 export { normalizeDiffInput } from './normalize';

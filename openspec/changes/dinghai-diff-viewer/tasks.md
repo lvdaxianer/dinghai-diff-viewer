@@ -3,7 +3,7 @@
 ## 1. Project foundation, diff model, and normalization
 
 - [x] 1.1 **Foundation agent** — own only `package.json`, `tsconfig.json`, `vite.config.ts`, `vitest.config.ts`, `src/index.ts`, and test setup; establish the smallest runnable TypeScript/Vitest library skeleton without implementing viewer or diff behavior; verify dependency installation, `npm run typecheck`, and an intentionally passing smoke test.
-- [ ] 1.2 **Core model agent** — own `src/core/**` and focused tests only; define the public `DiffDocument`, file, hunk, line, input, and error types, with no UI or release-config work; verify with focused normalization tests and `npm run typecheck`.
+- [x] 1.2 **Core model agent** — own `src/core/**` and focused tests only; define the public `DiffDocument`, file, hunk, line, input, and error types, with no UI or release-config work; verify with `npm test -- --run tests/core-types.test.ts` and `npm run typecheck`. RED evidence: before `src/core/index.ts` existed, `npm run typecheck` failed because `../src/core` could not be resolved; GREEN evidence: the same command passes after the type exports are added.
 - [ ] 1.3 Implement structured-document validation, unified patch parsing, and old/new content comparison behind one normalization API; verify added, modified, deleted, renamed, empty, malformed, and multi-file cases with unit tests.
 - [ ] 1.4 Document the normalized input contract in the English README and linked Chinese README section; verify every public input form has a runnable example or a clearly documented limitation.
 
